@@ -26,6 +26,7 @@ export const AdminLayout: React.FC = () => {
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const navItems = [
+    { to: '/admin/offers', label: 'Combos & Add-ons', icon: UtensilsCrossed, permission: 'menu.update' },
     {
       to: '/admin/dashboard',
       label: 'Overview',
@@ -88,9 +89,9 @@ export const AdminLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 flex flex-col md:flex-row">
+    <div className="h-dvh overflow-hidden bg-stone-100 flex flex-col md:flex-row">
       {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-temple-900 text-cream-100 flex flex-col justify-between shrink-0 border-r border-gold-800">
+      <aside className="w-full md:w-64 max-h-[40dvh] md:max-h-none md:h-full overflow-y-auto bg-temple-900 text-cream-100 flex flex-col justify-between shrink-0 border-r border-gold-800">
         <div>
           {/* Logo Brand */}
           <div className="p-6 border-b border-temple-800/80 flex items-center justify-between">
@@ -204,7 +205,7 @@ export const AdminLayout: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto min-h-screen">
+      <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain">
         <Outlet />
       </main>
 

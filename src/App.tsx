@@ -1,3 +1,4 @@
+import { AdminOffersPage } from './pages/admin/AdminOffersPage';
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -122,6 +123,7 @@ export function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route path="offers" element={<ProtectedRoute permission="menu.update"><AdminOffersPage /></ProtectedRoute>} />
                   <Route
                     path="categories"
                     element={

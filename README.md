@@ -214,3 +214,9 @@ Developed with traditional craftsmanship for **Datta Prasada**, Balagere Main Ro
 *॥ ಶ್ರೀ ಗುರುದೇವ ದತ್ತ ॥*
 
 The migration folder contains one consolidated setup file. For an existing project managed with Supabase CLI migrations, reconcile its recorded migration versions before a CLI push; consolidation does not update the hosted migration ledger. SQL Editor execution does not require a CLI history repair.
+
+## Combo and add-on offers
+
+Apply `supabase/migrations/20261216000000_combo_and_addon_offers.sql` to an existing database (after the parcel-charge migration). Fresh installs use the complete setup. Then open **Admin → Combos & Add-ons**. Select included dishes and quantities, set the fixed offer price, select a required parent for add-ons, and enable the offer when ready. No offers are seeded automatically.
+
+Customers select combos on the Menu page. Add-on cards appear when the required dish or combo is in the cart. Each add-on offer is limited to the parent quantity. Removing a parent removes its add-ons. Component availability and category status are checked on the server; prices are read from the database, and included dishes are saved in the order item name for kitchen/receipt visibility.

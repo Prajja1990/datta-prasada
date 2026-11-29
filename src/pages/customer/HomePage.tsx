@@ -33,7 +33,7 @@ export const HomePage: React.FC = () => {
     const load = async () => {
       try {
         const result = await loadHomeMenu();
-        if (active) { setCategories(result.categories); setMenuItems(result.menuItems); setMenuError(null); }
+        if (active) { setCategories(result.categories); setMenuItems(result.menuItems.filter(item => !item.offerType)); setMenuError(null); }
       } catch (error: any) { if (active) setMenuError(error.message || 'Unable to load menu.'); }
     };
     void load();

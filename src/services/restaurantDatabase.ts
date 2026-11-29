@@ -105,22 +105,32 @@ export async function loadHomeMenu(includeHidden = false): Promise<{ categories:
   const readAll = async (table: string, column: string) => {
     const rows: any[] = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await supabase.from(table).select('*').order(column).order('id').range(offset, offset + 499);
+      const { data, error } = await supabase.from(table).select('*').order(column).order(table === 'menu_offer_components' ? 'menu_item_id' : 'id').range(offset, offset + 499);
       if (error) throw error;
       rows.push(...(data || []));
       if (!data || data.length < 500) return rows;
     }
   };
-  const [categories, menuItems] = await Promise.all([readAll('categories', 'display_order'), readAll('menu_items', 'name')]);
+  const [categories, menuItems, components] = await Promise.all([
+    readAll('categories', 'display_order'), readAll('menu_items', 'name'), readAll('menu_offer_components', 'offer_id'),
+  ]);
+  const ordinaryAvailable = (id: string) => menuItems.some(item => item.id === id && item.available && categories.some(category => category.id === item.category_id && category.active));
+  const offerAvailable = (item: any) => !item.offer_type || (
+    components.some(component => component.offer_id === item.id) &&
+    components.filter(component => component.offer_id === item.id).every(component => ordinaryAvailable(component.menu_item_id)) &&
+    (item.offer_type !== 'ADDON' || ordinaryAvailable(item.parent_item_id))
+  );
   return {
     categories: categories.filter(c => includeHidden || c.active).map(c => ({
       id: c.id, name: c.name, nameKn: c.name_kn, description: c.description,
       displayOrder: c.display_order, active: c.active, createdAt: c.created_at,
     })),
-    menuItems: menuItems.filter(m => includeHidden || (m.available === true && categories.some(c => c.id === m.category_id && c.active === true))).map(m => ({
+    menuItems: menuItems.filter(m => includeHidden || (m.available === true && offerAvailable(m) && categories.some(c => c.id === m.category_id && c.active === true))).map(m => ({
+      offerRegularPrice: m.offer_type ? components.filter(c => c.offer_id === m.id).reduce((sum, c) => sum + Number(menuItems.find(d => d.id === c.menu_item_id)?.price || 0) * c.quantity, 0) : undefined,
+      offerType: m.offer_type || undefined, parentItemId: m.parent_item_id || undefined,
       id: m.id, categoryId: m.category_id, name: m.name, nameKn: m.name_kn,
       description: m.description || '', descriptionKn: m.description_kn || '',
-      price: Number(m.price), imageUrl: m.image_url || '', isVeg: m.is_veg,
+      price: Number(m.price), imageUrl: m.image_url || (m.offer_type ? menuItems.find(d => d.id === components.find(c => c.offer_id === m.id)?.menu_item_id)?.image_url : '') || '', isVeg: m.is_veg,
       available: m.available, featured: m.featured, preparationTimeMinutes: m.preparation_time_minutes,
       createdAt: m.created_at, updatedAt: m.updated_at,
     })),

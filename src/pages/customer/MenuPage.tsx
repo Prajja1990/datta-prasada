@@ -1,3 +1,4 @@
+import { OfferCards } from '../../components/common/OfferCards';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
@@ -58,6 +59,7 @@ export const MenuPage: React.FC = () => {
 
   // Filter items
   const filteredItems = menuItems.filter(item => {
+    if (item.offerType) return false;
     const matchesCategory = selectedCategory === 'all' || item.categoryId === selectedCategory;
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch = !q || (
@@ -78,6 +80,7 @@ export const MenuPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-32">
       {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
       {loading && <p role="status">Loading menu…</p>}
+      <OfferCards menuItems={menuItems} />
       {/* Header & Search */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-gold-200/60 pb-6">
         <div>

@@ -584,15 +584,15 @@ class StoreService {
     notes?: string;
     items: OrderItem[];
   }): Promise<Order> {
-    const itemNames = [...new Set(params.items.map((item) => item.name))];
+    const itemIds = [...new Set(params.items.map((item) => item.menuItemId))];
     const { data: dbMenuItems, error: menuError } = await supabase
       .from('menu_items')
       .select('id, name, price, preparation_time_minutes, available')
-      .in('name', itemNames);
+      .in('id', itemIds);
     if (menuError) throw new Error(`Could not verify menu items: ${menuError.message}`);
-    const menuByName = new Map((dbMenuItems || []).map((item: any) => [String(item.name).trim().toLowerCase(), item]));
+    const menuById = new Map((dbMenuItems || []).map((item: any) => [item.id, item]));
     const rpcItems = params.items.map((item) => {
-      const dbItem = menuByName.get(item.name.trim().toLowerCase()) as any;
+      const dbItem = menuById.get(item.menuItemId) as any;
       if (!dbItem || !dbItem.available) throw new Error(`${item.name} is no longer available. Refresh the menu and try again.`);
       return { menu_item_id: dbItem.id, name: dbItem.name, quantity: item.quantity, price: Number(dbItem.price) };
     });

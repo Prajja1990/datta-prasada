@@ -81,6 +81,9 @@ export interface Category {
 }
 
 export interface MenuItem {
+  offerType?: 'COMBO' | 'ADDON';
+  offerRegularPrice?: number;
+  parentItemId?: string;
   id: string;
   categoryId: string;
   name: string;

@@ -30,6 +30,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   useEffect(() => {
+    const normalized = items.flatMap(line => {
+      if (line.menuItem.offerType !== 'ADDON') return [line];
+      const parent = items.find(candidate => candidate.menuItem.id === line.menuItem.parentItemId);
+      if (!parent) return [];
+      return [{ ...line, quantity: Math.min(line.quantity, parent.quantity) }];
+    });
+    if (JSON.stringify(normalized) !== JSON.stringify(items)) { setItems(normalized); return; }
     localStorage.setItem('dp_cart_items', JSON.stringify(items));
   }, [items]);
 

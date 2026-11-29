@@ -43,7 +43,7 @@ export const AdminMenuPage: React.FC = () => {
   const loadData = async () => {
     try {
       const data = await loadHomeMenu(true);
-      setCategories(data.categories); setMenuItems(data.menuItems);
+      setCategories(data.categories); setMenuItems(data.menuItems.filter(item => !item.offerType));
       setError(null);
     } catch (e: any) { setError(e.message || 'Unable to load menu data.'); }
   };
