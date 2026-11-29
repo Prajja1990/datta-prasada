@@ -1,3 +1,4 @@
+import { OrderFeedback } from '../../components/common/OrderFeedback';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
@@ -162,6 +163,8 @@ export const OrderConfirmationPage: React.FC = () => {
           <span className="font-bold text-temple-800">{order.paymentStatus}</span>
         </div>
       </div>
+
+      {order.orderStatus === 'COMPLETED' && <OrderFeedback key={order.id} trackingToken={order.trackingToken} />}
 
       {/* Another order link */}
       <div className="text-center pt-2">

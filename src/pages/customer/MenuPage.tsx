@@ -1,3 +1,4 @@
+import { OverallCustomerRating } from '../../components/common/OverallCustomerRating';
 import { OfferCards } from '../../components/common/OfferCards';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -90,6 +91,7 @@ export const MenuPage: React.FC = () => {
           <p className="text-stone-500 text-sm mt-1">
             {t.menu.subtitle}
           </p>
+          <OverallCustomerRating language={language} />
         </div>
 
         {/* Search Input */}

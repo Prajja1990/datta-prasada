@@ -26,13 +26,13 @@ export const AdminLayout: React.FC = () => {
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const navItems = [
-    { to: '/admin/offers', label: 'Combos & Add-ons', icon: UtensilsCrossed, permission: 'menu.update' },
     {
       to: '/admin/dashboard',
       label: 'Overview',
       icon: LayoutDashboard,
       permission: 'dashboard.view',
     },
+    { to: '/admin/offers', label: 'Combos & Add-ons', icon: UtensilsCrossed, permission: 'menu.update' },
     {
       to: '/admin/orders',
       label: 'Live Orders',

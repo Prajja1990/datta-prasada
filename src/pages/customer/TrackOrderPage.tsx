@@ -1,3 +1,4 @@
+import { OrderFeedback } from '../../components/common/OrderFeedback';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
@@ -196,6 +197,8 @@ export const TrackOrderPage: React.FC = () => {
               <p className="text-xs text-red-600">Please talk to our counter supervisor for assistance or refund.</p>
             </div>
           )}
+
+          {order.orderStatus === 'COMPLETED' && <OrderFeedback key={order.id} trackingToken={order.trackingToken} />}
 
           {/* Token Card */}
           <div className="bg-white rounded-3xl border border-gold-300/80 shadow-traditional p-6 sm:p-8 space-y-6">
