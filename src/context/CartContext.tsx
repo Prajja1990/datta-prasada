@@ -1,8 +1,21 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, MenuItem } from '../types';
+import { isDatabaseMenuId } from '../lib/menuIdentity';
+
+const readSavedCart = (): { items: CartItem[]; notice: string } => {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem('dp_cart_items') || '[]');
+    if (!Array.isArray(saved)) throw new Error('Invalid basket');
+    const items = saved.filter(line => isDatabaseMenuId(line?.menuItem?.id) && Number.isInteger(line.quantity) && line.quantity > 0 && Number.isFinite(line.menuItem.price) && line.menuItem.price >= 0);
+    return { items, notice: items.length !== saved.length ? 'Outdated basket items were removed. Please select them again from the current menu.' : '' };
+  } catch {
+    return { items: [], notice: 'Your saved basket could not be restored. Please select items from the current menu.' };
+  }
+};
 
 interface CartContextType {
   items: CartItem[];
+  cartNotice: string;
   addToCart: (menuItem: MenuItem, quantity?: number) => void;
   removeFromCart: (menuItemId: string) => void;
   updateQuantity: (menuItemId: string, quantity: number) => void;
@@ -18,11 +31,9 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    if (typeof window === 'undefined') return [];
-    const saved = localStorage.getItem('dp_cart_items');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [restoredCart] = useState(() => typeof window === 'undefined' ? { items: [], notice: '' } : readSavedCart());
+  const [items, setItems] = useState<CartItem[]>(restoredCart.items);
+  const [cartNotice, setCartNotice] = useState(restoredCart.notice);
 
   const [orderNotes, setOrderNotes] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
@@ -45,6 +56,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [orderNotes]);
 
   const addToCart = (menuItem: MenuItem, quantity = 1) => {
+    if (!isDatabaseMenuId(menuItem.id)) {
+      setCartNotice('This item is outdated. Please reload the menu and select it again.');
+      return;
+    }
+    if (!Number.isInteger(quantity) || quantity <= 0) return;
     setItems(prev => {
       const existing = prev.find(i => i.menuItem.id === menuItem.id);
       if (existing) {
@@ -88,6 +104,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <CartContext.Provider
       value={{
         items,
+        cartNotice,
         addToCart,
         removeFromCart,
         updateQuantity,

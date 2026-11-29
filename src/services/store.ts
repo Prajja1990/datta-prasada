@@ -1,3 +1,4 @@
+import { isDatabaseMenuId } from '../lib/menuIdentity';
 import { 
   Category, 
   MenuItem, 
@@ -584,6 +585,9 @@ class StoreService {
     notes?: string;
     items: OrderItem[];
   }): Promise<Order> {
+    if (!params.items.length || params.items.some(item => !isDatabaseMenuId(item.menuItemId))) {
+      throw new Error('Your basket contains outdated menu items. Remove them and select dishes again from the current menu.');
+    }
     const itemIds = [...new Set(params.items.map((item) => item.menuItemId))];
     const { data: dbMenuItems, error: menuError } = await supabase
       .from('menu_items')

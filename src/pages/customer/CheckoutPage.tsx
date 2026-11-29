@@ -22,7 +22,7 @@ import {
 
 export const CheckoutPage: React.FC = () => {
   const { language, t } = useLanguage();
-  const { items, orderNotes, subtotal, taxAmount, totalAmount: foodTotal, clearCart } = useCart();
+  const { items, cartNotice, orderNotes, subtotal, taxAmount, totalAmount: foodTotal, clearCart } = useCart();
   const navigate = useNavigate();
 
   // Form State
@@ -44,6 +44,7 @@ export const CheckoutPage: React.FC = () => {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
         <h2 className="font-serif font-bold text-2xl text-stone-900">Your basket is empty</h2>
+        {cartNotice && <p role="status" className="text-amber-800">{cartNotice}</p>}
         <p className="text-stone-500 text-sm">Please add some offerings to checkout.</p>
         <Link
           to="/menu"
@@ -129,6 +130,7 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-28">
+      {cartNotice && <p role="status" className="p-3 bg-amber-50 text-amber-800 rounded-xl">{cartNotice}</p>}
       {/* Page Title */}
       <div className="border-b border-gold-200/60 pb-4">
         <Link

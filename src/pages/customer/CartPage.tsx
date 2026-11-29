@@ -17,7 +17,8 @@ import {
 export const CartPage: React.FC = () => {
   const { language, t } = useLanguage();
   const { 
-    items, 
+    items,
+    cartNotice, 
     updateQuantity, 
     removeFromCart, 
     clearCart, 
@@ -33,6 +34,7 @@ export const CartPage: React.FC = () => {
   if (items.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-6">
+        {cartNotice && <p role="status" className="text-amber-800">{cartNotice}</p>}
         <div className="w-20 h-20 rounded-full bg-cream-100 border-2 border-gold-300 flex items-center justify-center mx-auto text-gold-700 shadow-sm">
           <ShoppingBag className="w-10 h-10" />
         </div>
@@ -57,6 +59,7 @@ export const CartPage: React.FC = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-24">
+      {cartNotice && <p role="status" className="p-3 bg-amber-50 text-amber-800 rounded-xl">{cartNotice}</p>}
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gold-200/60 pb-4">
         <div>
