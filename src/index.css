@@ -27,8 +27,29 @@
   background-size: 20px 20px;
 }
 
+/* Keep long receipt values inside the paper instead of stretching its columns. */
+#thermal-print-area { overflow-wrap: anywhere; }
+#thermal-print-area .receipt-meta > div { gap: 8px; }
+#thermal-print-area .receipt-meta > div > span:first-child { flex-shrink: 0; }
+#thermal-print-area .receipt-meta > div > span:last-child { min-width: 0; text-align: right; }
+
 /* Custom styling for thermal receipts and KOTs */
 @media print {
+  .thermal-receipt-overlay {
+    position: absolute !important;
+    display: block !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+  .thermal-receipt-shell, .thermal-receipt-viewport {
+    display: block !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
   body * {
     visibility: hidden;
   }

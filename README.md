@@ -220,3 +220,12 @@ The migration folder contains one consolidated setup file. For an existing proje
 Apply `supabase/migrations/20261216000000_combo_and_addon_offers.sql` to an existing database (after the parcel-charge migration). Fresh installs use the complete setup. Then open **Admin → Combos & Add-ons**. Select included dishes and quantities, set the fixed offer price, select a required parent for add-ons, and enable the offer when ready. No offers are seeded automatically.
 
 Customers select combos on the Menu page. Add-on cards appear when the required dish or combo is in the cart. Each add-on offer is limited to the parent quantity. Removing a parent removes its add-ons. Component availability and category status are checked on the server; prices are read from the database, and included dishes are saved in the order item name for kitchen/receipt visibility.
+
+
+## Service-time menu catalogs
+
+In Admin → Menu Management, add or edit a dish and select its Customer menu catalog: All service hours, Morning, Evening, Weekend, or Festival. Weekend and Festival catalogs have morning/evening checkboxes; Festival also requires an inclusive start/end date range. Configure sessions and closures in Restaurant Settings → Service Timings first. Weekends are Saturday/Sunday and the server uses Asia/Kolkata, regardless of the customer's device timezone.
+
+Customer home/menu availability refreshes every 30 seconds and when the browser regains focus. Closed days and holiday closures take precedence over every catalog, including festivals. Items marked All service hours are available during either configured session; if no structured schedule has been configured, only these legacy items remain available. Disabled dishes/categories and unavailable combo components are still excluded. Checkout revalidates catalog availability in the database, including items left in a basket from an earlier session.
+
+`supabase/menu_service_catalogs.sql` contains the existing-project SQL patch (already applied to the connected project). Fresh installations include the same definitions in the complete setup script. Catalog selection does not automatically reassign existing dishes; they start as All service hours.

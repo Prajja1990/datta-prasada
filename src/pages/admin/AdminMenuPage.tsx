@@ -1,3 +1,4 @@
+import { MenuCatalogFields, defaultCatalog, catalogLabels } from '../../components/admin/MenuCatalogFields';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -34,9 +35,11 @@ export const AdminMenuPage: React.FC = () => {
   const [descriptionKn, setDescriptionKn] = useState('');
   const [price, setPrice] = useState<number>(40);
   const [imageUrl, setImageUrl] = useState('');
+  const [displayOrder, setDisplayOrder] = useState(0);
   const [prepTime, setPrepTime] = useState<number>(10);
   const [featured, setFeatured] = useState(false);
   const [available, setAvailable] = useState(true);
+  const [catalog, setCatalog] = useState(defaultCatalog);
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,6 +58,7 @@ export const AdminMenuPage: React.FC = () => {
 
   const openAddModal = () => {
     setEditingItem(null);
+    setCatalog(defaultCatalog);
     setName('');
     setNameKn('');
     setCategoryId(categories[0]?.id || '');
@@ -63,6 +67,7 @@ export const AdminMenuPage: React.FC = () => {
     setPrice(40);
     setImageUrl('https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&auto=format&fit=crop&q=80');
     setPrepTime(10);
+    setDisplayOrder(menuItems.length ? Math.max(...menuItems.map(item => item.displayOrder || 0)) + 1 : 1);
     setFeatured(false);
     setAvailable(true);
     setIsModalOpen(true);
@@ -70,6 +75,7 @@ export const AdminMenuPage: React.FC = () => {
 
   const openEditModal = (item: MenuItem) => {
     setEditingItem(item);
+    setCatalog({ catalogType: item.catalogType || 'ALWAYS', catalogSessions: item.catalogSessions || ['morning', 'evening'], festivalStart: item.festivalStart || '', festivalEnd: item.festivalEnd || '' });
     setName(item.name);
     setNameKn(item.nameKn);
     setCategoryId(item.categoryId);
@@ -78,6 +84,7 @@ export const AdminMenuPage: React.FC = () => {
     setPrice(item.price);
     setImageUrl(item.imageUrl);
     setPrepTime(item.preparationTimeMinutes);
+    setDisplayOrder(item.displayOrder || 0);
     setFeatured(item.featured);
     setAvailable(item.available);
     setIsModalOpen(true);
@@ -91,6 +98,10 @@ export const AdminMenuPage: React.FC = () => {
       return;
     }
 
+    if ((catalog.catalogType === 'WEEKEND' || catalog.catalogType === 'FESTIVAL') && !catalog.catalogSessions.length) { setError('Select at least one catalog service session.'); return; }
+    if (catalog.catalogType === 'FESTIVAL' && (!catalog.festivalStart || !catalog.festivalEnd || catalog.festivalEnd < catalog.festivalStart)) { setError('Choose a valid festival date range.'); return; }
+
+    if (!Number.isInteger(displayOrder) || displayOrder < 0 || displayOrder > 2147483647) { setError('Enter a whole display order number from 0 to 2147483647.'); return; }
     const actorName = user?.fullName || 'Manager';
     const itemData: MenuItem = {
       id: editingItem ? editingItem.id : crypto.randomUUID(),
@@ -103,8 +114,10 @@ export const AdminMenuPage: React.FC = () => {
       imageUrl: imageUrl.trim() || 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&auto=format&fit=crop&q=80',
       isVeg: true,
       available,
+      ...catalog,
       featured,
       preparationTimeMinutes: Number(prepTime),
+      displayOrder,
     };
 
     setSaving(true);
@@ -139,7 +152,7 @@ export const AdminMenuPage: React.FC = () => {
             Menu & Price Management
           </h1>
           <p className="text-stone-500 text-xs sm:text-sm mt-0.5">
-            Configure Sakleshpur dishes, bilingual Kannada descriptions, prices, and live availability
+            Configure Tumkur dishes, bilingual Kannada descriptions, prices, and live availability
           </p>
         </div>
 
@@ -158,6 +171,7 @@ export const AdminMenuPage: React.FC = () => {
           <table className="w-full text-left text-xs text-stone-600">
             <thead className="bg-stone-50 border-b border-stone-200 text-stone-800 font-bold uppercase tracking-wider text-[11px]">
               <tr>
+                <th className="p-4">Order</th>
                 <th className="p-4">Dish</th>
                 <th className="p-4">Kannada Name</th>
                 <th className="p-4">Category</th>
@@ -173,6 +187,7 @@ export const AdminMenuPage: React.FC = () => {
 
                 return (
                   <tr key={item.id} className="hover:bg-cream-50/50 transition">
+                    <td className="p-4 text-sm font-mono font-bold">{item.displayOrder ?? 0}</td>
                     {/* Dish with image */}
                     <td className="p-4">
                       <div className="flex items-center gap-3">
@@ -198,6 +213,7 @@ export const AdminMenuPage: React.FC = () => {
                     {/* Category */}
                     <td className="p-4 font-medium text-stone-600">
                       {category ? category.name : '—'}
+                      <div className="text-xs text-gold-700 mt-1">{catalogLabels[item.catalogType || 'ALWAYS']}</div>
                     </td>
 
                     {/* Price */}
@@ -398,6 +414,13 @@ export const AdminMenuPage: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"
                 />
               </div>
+
+              <div>
+                <label htmlFor="menu-display-order" className="block text-xs font-bold text-stone-700 mb-1">Display order</label>
+                <input id="menu-display-order" type="number" min="0" max="2147483647" step="1" required value={Number.isNaN(displayOrder) ? '' : displayOrder} onChange={e => setDisplayOrder(e.target.value === '' ? NaN : Number(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm" />
+                <p className="mt-1 text-xs text-stone-500">Lower numbers appear first on the customer menu. Items with the same number are ordered by name.</p>
+              </div>
+              <MenuCatalogFields value={catalog} onChange={setCatalog} />
 
               <div className="flex items-center gap-6 pt-2">
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-stone-800">

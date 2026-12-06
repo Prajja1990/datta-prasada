@@ -1,5 +1,5 @@
 import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
@@ -38,6 +38,9 @@ export const CheckoutPage: React.FC = () => {
   // Submission & Validation State
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const mobileRef = useRef<HTMLInputElement>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; mobile?: string }>({});
 
   // If cart is empty, redirect to menu
   if (items.length === 0) {
@@ -57,13 +60,17 @@ export const CheckoutPage: React.FC = () => {
   }
 
   const validateForm = (): boolean => {
-    if (!customerName.trim()) {
-      setErrorMessage(language === 'kn' ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಹೆಸರು ನಮೂದಿಸಿ' : 'Please enter your name.');
-      return false;
-    }
-    const cleanMobile = customerMobile.replace(/\D/g, '');
-    if (cleanMobile.length < 10) {
-      setErrorMessage(language === 'kn' ? 'ದಯವಿಟ್ಟು ೧೦-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ' : 'Please enter a valid 10-digit mobile number.');
+    const errors: { name?: string; mobile?: string } = {};
+    if (!customerName.trim()) errors.name = language === 'kn' ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಹೆಸರು ನಮೂದಿಸಿ' : 'Please enter your name.';
+    if (!/^\d{10}$/.test(customerMobile.trim())) errors.mobile = language === 'kn' ? 'ದಯವಿಟ್ಟು ೧೦-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ' : 'Please enter a valid 10-digit mobile number.';
+    setFieldErrors(errors);
+    if (errors.name || errors.mobile) {
+      setErrorMessage(errors.name || errors.mobile || null);
+      window.requestAnimationFrame(() => {
+        const input = errors.name ? nameRef.current : mobileRef.current;
+        input?.focus({ preventScroll: true });
+        input?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
+      });
       return false;
     }
     setErrorMessage(null);
@@ -149,7 +156,7 @@ export const CheckoutPage: React.FC = () => {
       </div>
 
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+        <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -165,23 +172,31 @@ export const CheckoutPage: React.FC = () => {
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="checkout-name" className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
                   {t.checkout.fullName} *
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
                   <input
                     type="text"
+                    id="checkout-name"
+                    ref={nameRef}
+                    required
+                    autoComplete="name"
+                    aria-invalid={!!fieldErrors.name}
+                    aria-describedby={fieldErrors.name ? 'checkout-name-error' : undefined}
+                    style={fieldErrors.name ? { borderColor: '#dc2626' } : undefined}
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => { setCustomerName(e.target.value); setFieldErrors(previous => ({ ...previous, name: undefined })); }}
                     placeholder={t.checkout.fullNamePlaceholder}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 text-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 transition"
                   />
                 </div>
+                {fieldErrors.name && <p id="checkout-name-error" className="mt-1 text-xs text-red-700">{fieldErrors.name}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="checkout-mobile" className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
                   {t.checkout.mobileNumber} *
                 </label>
                 <div className="relative">
@@ -189,12 +204,21 @@ export const CheckoutPage: React.FC = () => {
                   <input
                     type="tel"
                     maxLength={10}
+                    id="checkout-mobile"
+                    ref={mobileRef}
+                    required
+                    autoComplete="tel-national"
+                    inputMode="numeric"
+                    aria-invalid={!!fieldErrors.mobile}
+                    aria-describedby={fieldErrors.mobile ? 'checkout-mobile-error' : undefined}
+                    style={fieldErrors.mobile ? { borderColor: '#dc2626' } : undefined}
                     value={customerMobile}
-                    onChange={(e) => setCustomerMobile(e.target.value)}
+                    onChange={(e) => { setCustomerMobile(e.target.value); setFieldErrors(previous => ({ ...previous, mobile: undefined })); }}
                     placeholder={t.checkout.mobilePlaceholder}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 text-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 transition font-mono"
                   />
                 </div>
+                {fieldErrors.mobile && <p id="checkout-mobile-error" className="mt-1 text-xs text-red-700">{fieldErrors.mobile}</p>}
                 <p className="text-[11px] text-stone-500 mt-1">
                   Used for token lookup and ready alerts.
                 </p>

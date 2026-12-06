@@ -1,3 +1,4 @@
+import { catalogLabels, MenuCatalog } from '../../services/menuCatalog';
 import { OverallCustomerRating } from '../../components/common/OverallCustomerRating';
 import { OfferCards } from '../../components/common/OfferCards';
 import React, { useState, useEffect } from 'react';
@@ -26,6 +27,7 @@ export const MenuPage: React.FC = () => {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>(searchParams.get('category') || 'all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCatalog, setSelectedCatalog] = useState<MenuCatalog | 'all'>('all');
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,10 +44,16 @@ export const MenuPage: React.FC = () => {
       } catch (e: any) { if (active) setError(e.message || 'Unable to load menu.'); }
       finally { if (active) setLoading(false); }
     };
+    const onFocus = () => void loadData();
+    window.addEventListener('focus', onFocus);
     void loadData();
     const timer = window.setInterval(() => void loadData(), 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
   }, []);
+
+  useEffect(() => {
+    if (selectedCatalog !== 'all' && !menuItems.some(item => !item.offerType && item.catalogType === selectedCatalog)) setSelectedCatalog('all');
+  }, [menuItems, selectedCatalog]);
 
   // Update URL param when category changes
   const handleCategorySelect = (catId: string) => {
@@ -69,7 +77,7 @@ export const MenuPage: React.FC = () => {
       item.description.toLowerCase().includes(q) ||
       item.descriptionKn.includes(q)
     );
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesSearch && (selectedCatalog === 'all' || (item.catalogType || 'ALWAYS') === selectedCatalog);
   });
 
   const getItemQuantity = (id: string) => {
@@ -78,7 +86,7 @@ export const MenuPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-32">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
       {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
       {loading && <p role="status">Loading menu…</p>}
       <OfferCards menuItems={menuItems} />
@@ -107,6 +115,12 @@ export const MenuPage: React.FC = () => {
         </div>
       </div>
 
+      <section aria-label="Available menu catalogs" className="space-y-2">
+        <p className="text-xs text-stone-500">Catalogs update automatically using our service timings (India time).</p>
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          {(['all', ...Object.keys(catalogLabels).filter(key => menuItems.some(item => !item.offerType && item.catalogType === key))] as (MenuCatalog | 'all')[]).map(key => <button key={key} type="button" aria-pressed={selectedCatalog === key} onClick={() => setSelectedCatalog(key)} className={`shrink-0 rounded-xl px-4 py-2 text-sm font-bold border ${selectedCatalog === key ? 'bg-temple-700 text-white border-temple-700' : 'bg-white text-temple-900 border-gold-200'}`}>{key === 'all' ? 'All available' : catalogLabels[key]}</button>)}
+        </div>
+      </section>
       {/* Category Pills (Horizontal scroll on mobile) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         <button
@@ -138,124 +152,45 @@ export const MenuPage: React.FC = () => {
       {/* Menu Grid */}
       {filteredItems.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-stone-200 p-8 space-y-3">
-          <p className="text-stone-500 text-base">{t.menu.noItemsFound}</p>
+          <p className="text-stone-500 text-base">{menuItems.length === 0 && !loading && !error ? 'No dishes are available for the current service time. Please check our service timings.' : t.menu.noItemsFound}</p>
           <button
-            onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
+            onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedCatalog('all'); }}
             className="text-gold-700 hover:underline text-sm font-bold"
           >
             Clear filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredItems.map((item) => {
             const qty = getItemQuantity(item.id);
             const isAvailable = item.available;
 
             return (
-              <div
-                key={item.id}
-                className={`bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-traditional transition flex flex-col justify-between ${
-                  !isAvailable ? 'opacity-70 grayscale-[0.3]' : ''
-                }`}
-              >
-                {/* Top Image & Badges */}
-                <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                  />
-
-                  {/* Pure Veg Indicator */}
-                  <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm px-2 py-1 rounded-md flex items-center gap-1.5 border border-green-600 shadow-xs">
-                    <div className="w-2.5 h-2.5 rounded-full bg-green-600" />
-                    <span className="text-[10px] font-bold text-green-900">VEG</span>
+              <article key={item.id} className="flex gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-gold-300 hover:shadow-md">
+                <div className="min-w-0 flex-1 flex flex-col items-start gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 text-green-800"><span className="w-2 h-2 rounded-full bg-green-600" />VEG</span>
+                    {item.featured && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t.menu.featured}</span>}
+                    {item.catalogType && item.catalogType !== 'ALWAYS' && <span className="text-stone-500">{catalogLabels[item.catalogType]}</span>}
                   </div>
-
-                  {/* Today's Special / Featured Tag */}
-                  {item.featured && (
-                    <div className="absolute top-3 right-3 bg-gold-500 text-temple-950 font-black text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" />
-                      <span>{t.menu.featured}</span>
-                    </div>
-                  )}
-
-                  {/* Out of Stock Overlay */}
-                  {!isAvailable && (
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center">
-                      <span className="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg uppercase tracking-wider shadow-md">
-                        {t.menu.outOfStock}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Prep Duration */}
-                  <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-sm text-white px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-gold-300" />
-                    <span>{item.preparationTimeMinutes} {t.menu.prepTime}</span>
-                  </div>
+                  <h3 className="text-base font-semibold leading-snug text-stone-900">{language === 'kn' ? item.nameKn : item.name}</h3>
+                  <p className="text-sm leading-relaxed text-stone-500 line-clamp-2">{language === 'kn' ? item.descriptionKn : item.description}</p>
+                  <strong className="text-base text-temple-900">₹{item.price.toFixed(2)}</strong>
+                  <span className="mt-auto inline-flex items-center gap-1 text-xs text-stone-500"><Clock className="w-3 h-3" />{item.preparationTimeMinutes} {t.menu.prepTime}</span>
                 </div>
-
-                {/* Card Body */}
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-1">
-                    <h3 className="font-serif font-bold text-stone-900 text-lg">
-                      {language === 'kn' ? item.nameKn : item.name}
-                    </h3>
-                    <p className="text-stone-500 text-xs line-clamp-2 leading-relaxed">
-                      {language === 'kn' ? item.descriptionKn : item.description}
-                    </p>
-                  </div>
-
-                  {/* Footer Price & Add Button */}
-                  <div className="flex items-center justify-between pt-3 border-t border-stone-100">
-                    <div>
-                      <span className="font-serif font-black text-2xl text-temple-900">
-                        ₹{item.price}
-                      </span>
+                <div className="w-28 shrink-0 flex flex-col items-stretch gap-3">
+                  <img src={item.imageUrl || '/logo.jpg'} alt={item.name} loading="lazy" className="h-24 w-28 rounded-xl object-cover bg-stone-50" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/logo.jpg'; event.currentTarget.style.objectFit = 'contain'; }} />
+                  {isAvailable ? qty > 0 ? (
+                    <div className="flex items-center justify-between rounded-xl border border-gold-300 bg-amber-50 overflow-hidden">
+                      <button aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.id, qty - 1)} className="min-h-11 w-9 flex items-center justify-center text-temple-900 hover:bg-gold-100"><Minus className="w-4 h-4" /></button>
+                      <span className="text-sm font-bold text-temple-900">{qty}</span>
+                      <button aria-label={`Increase ${item.name} quantity`} onClick={() => updateQuantity(item.id, qty + 1)} className="min-h-11 w-9 flex items-center justify-center text-temple-900 hover:bg-gold-100"><Plus className="w-4 h-4" /></button>
                     </div>
-
-                    {isAvailable ? (
-                      qty > 0 ? (
-                        /* Quantity Selector (+ / -) */
-                        <div className="flex items-center border border-gold-400 bg-gold-50 rounded-xl overflow-hidden shadow-xs">
-                          <button
-                            onClick={() => updateQuantity(item.id, qty - 1)}
-                            className="p-2 text-temple-900 hover:bg-gold-200 transition active:scale-95"
-                            title="Decrease"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="px-3 font-bold text-xs text-temple-950 font-mono">
-                            {qty}
-                          </span>
-                          <button
-                            onClick={() => updateQuantity(item.id, qty + 1)}
-                            className="p-2 text-temple-900 hover:bg-gold-200 transition active:scale-95"
-                            title="Increase"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        /* Add to Cart CTA */
-                        <button
-                          onClick={() => addToCart(item)}
-                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-temple-950 font-bold text-xs shadow-xs transition active:scale-95"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>{t.menu.addToCart}</span>
-                        </button>
-                      )
-                    ) : (
-                      <span className="text-xs text-red-600 font-semibold">
-                        {t.menu.outOfStock}
-                      </span>
-                    )}
-                  </div>
+                  ) : <button onClick={() => addToCart(item)} className="min-h-11 flex items-center justify-center gap-1 rounded-xl border border-temple-700 bg-white px-2 text-xs font-bold text-temple-900 transition hover:bg-cream-100"><Plus className="w-4 h-4 shrink-0" />{t.menu.addToCart}</button>
+                  : <span className="text-xs font-semibold text-red-600">{t.menu.outOfStock}</span>}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

@@ -105,15 +105,18 @@ export async function loadHomeMenu(includeHidden = false): Promise<{ categories:
   const readAll = async (table: string, column: string) => {
     const rows: any[] = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await supabase.from(table).select('*').order(column).order(table === 'menu_offer_components' ? 'menu_item_id' : 'id').range(offset, offset + 499);
+      const { data, error } = await supabase.from(table).select('*').order(column).order(table === 'menu_items' ? 'name' : table === 'menu_offer_components' ? 'menu_item_id' : 'id').order(table === 'menu_offer_components' ? 'menu_item_id' : 'id').range(offset, offset + 499);
       if (error) throw error;
       rows.push(...(data || []));
       if (!data || data.length < 500) return rows;
     }
   };
-  const [categories, menuItems, components] = await Promise.all([
-    readAll('categories', 'display_order'), readAll('menu_items', 'name'), readAll('menu_offer_components', 'offer_id'),
+  const [categories, menuItems, components, catalogResult] = await Promise.all([
+    readAll('categories', 'display_order'), readAll('menu_items', 'display_order'), readAll('menu_offer_components', 'offer_id'),
+    includeHidden ? Promise.resolve({ data: null, error: null }) : supabase.rpc('get_current_menu_catalog'),
   ]);
+  if (catalogResult.error) throw catalogResult.error;
+  const catalogIds = new Set<string>(catalogResult.data || []);
   const ordinaryAvailable = (id: string) => menuItems.some(item => item.id === id && item.available && categories.some(category => category.id === item.category_id && category.active));
   const offerAvailable = (item: any) => !item.offer_type || (
     components.some(component => component.offer_id === item.id) &&
@@ -125,7 +128,10 @@ export async function loadHomeMenu(includeHidden = false): Promise<{ categories:
       id: c.id, name: c.name, nameKn: c.name_kn, description: c.description,
       displayOrder: c.display_order, active: c.active, createdAt: c.created_at,
     })),
-    menuItems: menuItems.filter(m => includeHidden || (m.available === true && offerAvailable(m) && categories.some(c => c.id === m.category_id && c.active === true))).map(m => ({
+    menuItems: menuItems.filter(m => includeHidden || (catalogIds.has(m.id) && m.available === true && offerAvailable(m) && categories.some(c => c.id === m.category_id && c.active === true))).map(m => ({
+      displayOrder: Number(m.display_order || 0),
+      catalogType: m.catalog_type || 'ALWAYS', catalogSessions: m.catalog_sessions || ['morning', 'evening'],
+      festivalStart: m.festival_start || '', festivalEnd: m.festival_end || '',
       offerRegularPrice: m.offer_type ? components.filter(c => c.offer_id === m.id).reduce((sum, c) => sum + Number(menuItems.find(d => d.id === c.menu_item_id)?.price || 0) * c.quantity, 0) : undefined,
       offerType: m.offer_type || undefined, parentItemId: m.parent_item_id || undefined,
       id: m.id, categoryId: m.category_id, name: m.name, nameKn: m.name_kn,
@@ -155,7 +161,10 @@ export async function saveMenuItemToDatabase(item: MenuItem, existing: boolean) 
     id: item.id, category_id: item.categoryId, name: item.name, name_kn: item.nameKn,
     description: item.description, description_kn: item.descriptionKn,
     price: item.price, image_url: item.imageUrl, is_veg: item.isVeg,
-    available: item.available, featured: item.featured,
+    available: item.available, featured: item.featured, display_order: item.displayOrder ?? 0,
+    catalog_type: item.catalogType || 'ALWAYS', catalog_sessions: item.catalogSessions || ['morning', 'evening'],
+    festival_start: item.catalogType === 'FESTIVAL' ? item.festivalStart || null : null,
+    festival_end: item.catalogType === 'FESTIVAL' ? item.festivalEnd || null : null,
     preparation_time_minutes: item.preparationTimeMinutes, updated_at: new Date().toISOString(),
   };
   const query = existing

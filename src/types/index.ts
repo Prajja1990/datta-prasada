@@ -81,6 +81,11 @@ export interface Category {
 }
 
 export interface MenuItem {
+  displayOrder?: number;
+  catalogType?: 'ALWAYS' | 'MORNING' | 'EVENING' | 'WEEKEND' | 'FESTIVAL';
+  catalogSessions?: string[];
+  festivalStart?: string;
+  festivalEnd?: string;
   offerType?: 'COMBO' | 'ADDON';
   offerRegularPrice?: number;
   parentItemId?: string;

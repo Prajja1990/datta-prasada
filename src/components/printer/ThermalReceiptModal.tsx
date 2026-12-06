@@ -1,3 +1,4 @@
+import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
 import React, { useRef } from 'react';
 import { Order } from '../../types';
 import { Printer, X, Check, Coffee } from 'lucide-react';
@@ -17,19 +18,20 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
   onClose,
 }) => {
   const { language } = useLanguage();
+  const { profile, error: profileError } = usePublicRestaurantProfile(isOpen);
   const printAreaRef = useRef<HTMLDivElement>(null);
 
   if (!isOpen) return null;
 
   const handlePrint = () => {
-    window.print();
+    if (profile) window.print();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gold-200 overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="thermal-receipt-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="thermal-receipt-shell relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gold-200 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 bg-temple-900 text-cream-100 border-b border-gold-700/40">
+        <div className="print:hidden shrink-0 flex items-center justify-between px-6 py-4 bg-temple-900 text-cream-100 border-b border-gold-700/40">
           <div className="flex items-center gap-2">
             <Printer className="w-5 h-5 text-gold-400" />
             <span className="font-serif font-bold text-lg">
@@ -44,32 +46,32 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
           </button>
         </div>
 
+        {!profile && <p role={profileError ? 'alert' : 'status'} className="px-6 py-3 text-sm text-stone-600">{profileError || 'Loading restaurant details…'}</p>}
         {/* Paper Container - styled like an authentic 80mm / 58mm thermal receipt paper */}
-        <div className="p-6 overflow-y-auto bg-stone-100 flex justify-center">
+        <div className="thermal-receipt-viewport flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto bg-stone-100">
           <div
             id="thermal-print-area"
             ref={printAreaRef}
-            className="w-full max-w-[72mm] bg-white p-4 shadow-md rounded border border-dashed border-stone-300 text-black font-mono text-xs leading-tight"
+            className="w-full max-w-[72mm] h-fit mx-auto box-border break-words bg-white p-4 shadow-md rounded border border-dashed border-stone-300 text-black font-mono text-xs leading-tight"
           >
             {/* Header */}
             <div className="text-center mb-3">
-              <div className="w-12 h-12 mx-auto mb-1.5 rounded-lg overflow-hidden border border-stone-300">
-                <img src="/logo.jpg" alt="Datta Prasada" className="w-full h-full grayscale contrast-125 restaurant-logo" />
-              </div>
+              {profile?.home_content.logo_url && <div className="w-12 h-12 mx-auto mb-1.5 rounded-lg overflow-hidden border border-stone-300">
+                <img src={profile.home_content.logo_url} alt={profile.restaurant_name} className="w-full h-full grayscale contrast-125 restaurant-logo" />
+              </div>}
               <div className="font-bold text-base tracking-wider uppercase font-serif">
-                DATTA PRASADA
+                {profile?.restaurant_name}
               </div>
               <div className="text-[10px] text-stone-600">
-                Authentic Sakleshpur Taste
+                {language === 'kn' ? profile?.tagline_kn || profile?.tagline : profile?.tagline}
               </div>
               <div className="text-[9px] text-stone-500">
-                Balagere Main Rd, Panathur, Bangalore
+                {profile?.address}
               </div>
-              <div className="text-[9px] text-stone-500">
-                GSTIN: 29AAECD1234F1Z8
-              </div>
+              {profile?.phone && <div className="text-[9px] text-stone-500">Phone: {profile.phone}</div>}
+              {profile?.home_content.gstin && <div className="text-[9px] text-stone-500">GSTIN: {profile.home_content.gstin}</div>}
               <div className="border-t border-b border-dashed border-stone-400 my-2 py-1 font-bold text-[11px]">
-                {mode === 'KOT' ? '*** KITCHEN ORDER TICKET ***' : '*** TAX INVOICE / RECEIPT ***'}
+                {mode === 'KOT' ? '*** KITCHEN ORDER TICKET ***' : profile?.home_content.gstin ? '*** TAX INVOICE / RECEIPT ***' : '*** RECEIPT ***'}
               </div>
             </div>
 
@@ -83,7 +85,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
             </div>
 
             {/* Order Meta */}
-            <div className="text-[10px] space-y-0.5 border-b border-dashed border-stone-300 pb-2 mb-2">
+            <div className="receipt-meta text-[10px] space-y-0.5 border-b border-dashed border-stone-300 pb-2 mb-2">
               <div className="flex justify-between">
                 <span>Date:</span>
                 <span>{new Date(order.createdAt).toLocaleDateString('en-IN')} {new Date(order.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
@@ -105,18 +107,18 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
             {/* Items Table */}
             <div className="border-b border-dashed border-stone-400 pb-2 mb-2">
               <div className="flex justify-between font-bold text-[10px] border-b border-stone-200 pb-1 mb-1">
-                <span className="w-8">QTY</span>
-                <span className="flex-1 text-left px-1">ITEM</span>
-                {mode === 'RECEIPT' && <span className="w-12 text-right">PRICE</span>}
+                <span className="w-8 shrink-0">QTY</span>
+                <span className="flex-1 min-w-0 text-left px-1 break-words">ITEM</span>
+                {mode === 'RECEIPT' && <span className="w-16 shrink-0 text-right whitespace-nowrap">PRICE</span>}
               </div>
               {order.items.map((item, idx) => (
                 <div key={idx} className="flex justify-between py-0.5 text-[11px]">
-                  <span className="w-8 font-bold">{item.quantity}x</span>
-                  <span className="flex-1 text-left px-1">
+                  <span className="w-8 shrink-0 font-bold">{item.quantity}x</span>
+                  <span className="flex-1 min-w-0 text-left px-1 break-words">
                     {language === 'kn' && item.nameKn ? item.nameKn : item.name}
                   </span>
                   {mode === 'RECEIPT' && (
-                    <span className="w-12 text-right">₹{item.totalPrice}</span>
+                    <span className="w-16 shrink-0 text-right whitespace-nowrap">₹{item.totalPrice}</span>
                   )}
                 </div>
               ))}
@@ -138,7 +140,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
                   <span>₹{order.subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-stone-600">
-                  <span>GST (5%):</span>
+                  <span>GST:</span>
                   <span>₹{order.taxAmount.toFixed(2)}</span>
                 </div>
                 {order.orderType === 'TAKEAWAY' && <div className="flex justify-between"><span>Parcel charge:</span><span>₹{(order.parcelCharge || 0).toFixed(2)}</span></div>}
@@ -163,7 +165,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
         </div>
 
         {/* Modal Actions */}
-        <div className="flex items-center justify-between p-4 bg-white border-t border-stone-200">
+        <div className="print:hidden shrink-0 flex flex-wrap gap-3 items-center justify-between p-4 bg-white border-t border-stone-200">
           <button
             onClick={onClose}
             className="px-4 py-2 text-stone-600 hover:text-stone-800 font-medium text-sm rounded-lg hover:bg-stone-100 transition"
@@ -172,7 +174,8 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
           </button>
           <button
             onClick={handlePrint}
-            className="flex items-center gap-2 px-6 py-2.5 bg-temple-600 hover:bg-temple-700 text-white font-medium text-sm rounded-lg shadow-sm transition active:scale-95"
+            disabled={!profile}
+            className="flex items-center gap-2 px-6 py-2.5 bg-temple-600 hover:bg-temple-700 text-white font-medium text-sm rounded-lg shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Printer className="w-4 h-4" />
             Print to Thermal Printer

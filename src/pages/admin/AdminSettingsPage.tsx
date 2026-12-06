@@ -1,3 +1,4 @@
+import { readServiceSchedule, formatServiceSchedule, weekDays } from '../../services/serviceSchedule';
 import { homeContentFields } from '../../services/homeContentFields';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +14,9 @@ export const AdminSettingsPage: React.FC = () => {
   const [homeMenuOptions, setHomeMenuOptions] = useState<{ id: string; name: string }[]>([]);
   const [parcelCharge, setParcelCharge] = useState(0);
   const [openingHours, setOpeningHours] = useState('');
+  const [schedule, setSchedule] = useState(() => readServiceSchedule({}));
+  const [scheduleConfigured, setScheduleConfigured] = useState(false);
+  const [holidayDate, setHolidayDate] = useState('');
   const [restaurantName, setRestaurantName] = useState('');
   const [tagline, setTagline] = useState('');
   const [taglineKn, setTaglineKn] = useState('');
@@ -35,6 +39,8 @@ export const AdminSettingsPage: React.FC = () => {
       setParcelCharge(Number(settings.parcel_charge || 0));
       setHomeContent(settings.home_content || {});
       setOpeningHours(settings.opening_hours);
+      setSchedule(readServiceSchedule(settings.home_content || {}));
+      setScheduleConfigured(!!settings.home_content?.service_schedule);
       setTagline(settings.tagline);
       setTaglineKn(settings.tagline_kn);
       setAddress(settings.address);
@@ -57,8 +63,10 @@ export const AdminSettingsPage: React.FC = () => {
     setIsSaved(false);
     setError(null);
     try {
+      const hours = scheduleConfigured ? formatServiceSchedule(schedule) : openingHours;
+      const content = scheduleConfigured ? { ...homeContent, service_schedule: JSON.stringify(schedule) } : homeContent;
       await saveRestaurantSettings({
-        parcel_charge: parcelCharge, home_content: homeContent, restaurant_name: restaurantName, opening_hours: openingHours, tagline, tagline_kn: taglineKn,
+        parcel_charge: parcelCharge, home_content: content, restaurant_name: restaurantName, opening_hours: hours, tagline, tagline_kn: taglineKn,
         address, phone, upi_vpa: upiVpa, token_prefix: tokenPrefix,
         gst_rate: gstRate, thermal_width: thermalWidth,
       });
@@ -163,9 +171,29 @@ export const AdminSettingsPage: React.FC = () => {
           <label className="block text-xs font-bold text-stone-700 mb-1">Contact Phone</label>
           <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm" />
         </div>
+        <section className="space-y-4 border border-stone-200 rounded-2xl p-4">
+          <h3 className="font-serif font-bold">Service Timings</h3>
+          {!scheduleConfigured && openingHours && <p className="text-sm text-stone-500">Current timings: {openingHours}. Configure the sessions below to replace them.</p>}
+          {(['morning', 'evening'] as const).map(session => <div key={session} className="space-y-2">
+            <label className="flex items-center gap-2 font-bold text-sm capitalize"><input type="checkbox" checked={schedule[session].enabled} onChange={e => { setScheduleConfigured(true); setSchedule(previous => ({ ...previous, [session]: { ...previous[session], enabled: e.target.checked } })); }} />{session} hours</label>
+            <div className="grid grid-cols-2 gap-3">
+              {(['start', 'end'] as const).map(boundary => <label key={boundary} className="text-xs text-stone-600">{boundary === 'start' ? 'Opening time' : 'Closing time'}<input aria-label={`${session} ${boundary === 'start' ? 'opening' : 'closing'} time`} type="time" required={schedule[session].enabled} disabled={!schedule[session].enabled} value={schedule[session][boundary]} onChange={e => { setScheduleConfigured(true); setSchedule(previous => ({ ...previous, [session]: { ...previous[session], [boundary]: e.target.value } })); }} className="block w-full mt-1 px-3 py-2 rounded-xl border border-stone-200 disabled:bg-stone-100" /></label>)}
+            </div>
+          </div>)}
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-bold">Weekly holidays</legend>
+            <p className="text-xs text-stone-500">Select closed days. Leave all unchecked to open every day.</p>
+            <div className="flex flex-wrap gap-3">{weekDays.map(day => <label key={day} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={schedule.closedDays.includes(day)} onChange={e => { setScheduleConfigured(true); setSchedule(previous => ({ ...previous, closedDays: e.target.checked ? [...previous.closedDays, day] : previous.closedDays.filter(value => value !== day) })); }} />{day}</label>)}</div>
+          </fieldset>
+          <div className="space-y-2">
+            <label htmlFor="holiday-date" className="text-sm font-bold">Holiday closure dates</label>
+            <div className="flex flex-wrap gap-2"><input id="holiday-date" type="date" value={holidayDate} onChange={e => setHolidayDate(e.target.value)} className="px-3 py-2 rounded-xl border border-stone-200" /><button type="button" disabled={!holidayDate} onClick={() => { setScheduleConfigured(true); setSchedule(previous => ({ ...previous, holidays: [...new Set([...previous.holidays, holidayDate])].sort() })); setHolidayDate(''); }} className="px-3 py-2 border rounded-xl disabled:opacity-50">Add holiday</button></div>
+            <ul className="space-y-1">{schedule.holidays.map(date => <li key={date} className="flex gap-3 items-center text-sm"><span>{date}</span><button type="button" aria-label={`Remove holiday ${date}`} onClick={() => { setScheduleConfigured(true); setSchedule(previous => ({ ...previous, holidays: previous.holidays.filter(value => value !== date) })); }} className="text-red-700">Remove</button></li>)}</ul>
+          </div>
+        </section>
         <div>
-          <label className="block text-xs font-bold text-stone-700 mb-1">Opening Hours</label>
-          <input type="text" value={openingHours} onChange={e => setOpeningHours(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm" />
+          <label htmlFor="restaurant-gstin" className="block text-xs font-bold text-stone-700 mb-1">GSTIN (shown on receipts when provided)</label>
+          <input id="restaurant-gstin" type="text" maxLength={15} value={homeContent.gstin || ''} onChange={e => setHomeContent(previous => ({ ...previous, gstin: e.target.value.toUpperCase().trim() }))} className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm" />
         </div>
         {/* Taxes & UPI Billing */}
         <div className="space-y-4 pt-4 border-t border-stone-100">

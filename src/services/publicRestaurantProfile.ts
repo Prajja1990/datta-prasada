@@ -14,10 +14,11 @@ interface PublicRestaurantProfile {
 
 // No local storage or seeded restaurant fallback. Refresh on return to the page
 // and periodically so settings saved in another tab reach the storefront.
-export function usePublicRestaurantProfile() {
+export function usePublicRestaurantProfile(enabled = true) {
   const [profile, setProfile] = useState<PublicRestaurantProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (!enabled) { setProfile(null); setError(null); return; }
     let active = true;
     const load = async () => {
       try {
@@ -35,6 +36,6 @@ export function usePublicRestaurantProfile() {
     const onFocus = () => { void load(); };
     window.addEventListener('focus', onFocus);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
-  }, []);
+  }, [enabled]);
   return { profile, error };
 }

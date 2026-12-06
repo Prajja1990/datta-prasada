@@ -1,3 +1,4 @@
+import { orderServiceTimingLines } from '../../services/serviceSchedule';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
@@ -36,9 +37,11 @@ export const HomePage: React.FC = () => {
         if (active) { setCategories(result.categories); setMenuItems(result.menuItems.filter(item => !item.offerType)); setMenuError(null); }
       } catch (error: any) { if (active) setMenuError(error.message || 'Unable to load menu.'); }
     };
+    const onFocus = () => void load();
+    window.addEventListener('focus', onFocus);
     void load();
     const timer = window.setInterval(() => void load(), 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
   }, []);
 
   const featuredItems = menuItems.filter(i => i.featured && i.available);
@@ -48,7 +51,7 @@ export const HomePage: React.FC = () => {
     : featuredItems[0] || menuItems.find(item => item.available);
 
   return (
-    <div className="space-y-16 pb-20">
+    <div className="space-y-12 pb-16">
       {profileError && <p role="status" className="px-4 text-stone-600">{profileError}</p>}
       {menuError && <p role="alert" className="px-4 text-red-700">{menuError}</p>}
       {/* Hero Section */}
@@ -61,7 +64,7 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+              <div id="home-welcome-brand" className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white overflow-hidden p-1 border-2 border-gold-400 shadow-traditional shrink-0">
                   <img
                     src={profile?.home_content.logo_url || undefined}
@@ -80,11 +83,11 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-black text-temple-900 tracking-tight leading-[1.15]">
+              <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-temple-900 tracking-tight leading-[1.15]">
                 {copy('hero_heading')}
               </h1>
 
-              <p className="text-stone-600 text-base sm:text-lg max-w-2xl leading-relaxed">
+              <p className="text-stone-600 text-base max-w-2xl leading-relaxed">
                 {copy('hero_description')}
               </p>
 
@@ -92,7 +95,7 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                 <Link
                   to="/menu"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-temple-700 to-temple-800 hover:from-temple-800 hover:to-temple-900 text-white font-serif font-bold text-lg shadow-traditional hover:shadow-gold transition-all duration-200 active:scale-95"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-temple-700 to-temple-800 hover:from-temple-800 hover:to-temple-900 text-white font-semibold text-base shadow-traditional hover:shadow-gold transition-all duration-200 active:scale-95"
                 >
                   <span>{copy('home_orderNow')}</span>
                   <ArrowRight className="w-5 h-5 text-gold-400" />
@@ -143,7 +146,7 @@ export const HomePage: React.FC = () => {
 
                   {/* Bottom Dish Information */}
                   <div className="absolute bottom-6 left-6 right-6 text-white space-y-1">
-                    <div className="font-serif font-bold text-2xl text-gold-300">
+                    <div className="font-serif font-bold text-xl sm:text-2xl text-gold-300">
                       {copy('hero_dish_title')}
                     </div>
                     <div className="text-xs text-stone-200 line-clamp-2">
@@ -185,10 +188,10 @@ export const HomePage: React.FC = () => {
                   <div className="inline-block px-2.5 py-0.5 rounded-full bg-gold-100 text-gold-900 text-[10px] font-black uppercase tracking-wider mb-1">
                     {copy('home_todaysSpecial')}
                   </div>
-                  <h3 className="font-serif font-bold text-2xl text-stone-900">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-stone-900">
                     {language === 'kn' ? todaysSpecial.nameKn : todaysSpecial.name}
                   </h3>
-                  <p className="text-stone-600 text-xs sm:text-sm max-w-lg mt-0.5 line-clamp-1">
+                  <p className="text-stone-600 text-sm max-w-lg mt-0.5 line-clamp-1">
                     {language === 'kn' ? todaysSpecial.descriptionKn : todaysSpecial.description}
                   </p>
                 </div>
@@ -218,7 +221,7 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-end justify-between border-b border-gold-200/60 pb-4">
           <div>
-            <h2 className="font-serif font-bold text-3xl text-temple-900">
+            <h2 className="font-serif font-bold text-2xl sm:text-3xl text-temple-900">
               {copy('home_categoriesTitle')}
             </h2>
             <p className="text-stone-500 text-sm mt-1">
@@ -248,7 +251,7 @@ export const HomePage: React.FC = () => {
                 <h4 className="font-serif font-bold text-stone-900 group-hover:text-temple-800 text-base">
                   {language === 'kn' ? cat.nameKn : cat.name}
                 </h4>
-                <p className="text-[11px] text-stone-500 mt-1 line-clamp-2">
+                <p className="text-sm text-stone-500 mt-1 line-clamp-2">
                   {cat.description}
                 </p>
               </div>
@@ -261,7 +264,7 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-end justify-between border-b border-gold-200/60 pb-4">
           <div>
-            <h2 className="font-serif font-bold text-3xl text-temple-900">
+            <h2 className="font-serif font-bold text-2xl sm:text-3xl text-temple-900">
               {copy('home_featuredTitle')}
             </h2>
             <p className="text-stone-500 text-sm mt-1">
@@ -277,53 +280,37 @@ export const HomePage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {featuredItems.map((item) => (
             <div
               key={item.id}
-              className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-traditional transition flex flex-col justify-between group"
+              className="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm hover:shadow-md transition flex gap-4 group"
             >
-              {/* Image & Badges */}
-              <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
-                <img
-                  src={item.imageUrl}
-                  alt={item.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                {/* Pure Veg Badge */}
-                <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-md flex items-center gap-1 border border-green-600">
-                  <div className="w-2.5 h-2.5 rounded-full bg-green-600" />
-                  <span className="text-[10px] font-bold text-green-800 uppercase">{copy('veg_label')}</span>
-                </div>
-
-                {/* Prep time */}
-                <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-sm text-white px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-gold-300" />
-                  <span>{item.preparationTimeMinutes} {copy('menu_prepTime')}</span>
-                </div>
+              <div className="order-2 w-24 shrink-0">
+                <img src={item.imageUrl || '/logo.jpg'} alt={item.name} loading="lazy" className="w-24 h-24 rounded-xl object-cover bg-stone-100" />
               </div>
 
               {/* Details */}
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div className="order-1 min-w-0 flex-1 flex flex-col justify-between gap-3">
                 <div>
-                  <h3 className="font-serif font-bold text-stone-900 text-lg group-hover:text-temple-700 transition">
+                  <h3 className="font-semibold text-stone-900 text-base leading-snug group-hover:text-temple-700 transition">
                     {language === 'kn' ? item.nameKn : item.name}
                   </h3>
-                  <p className="text-stone-500 text-xs mt-1.5 line-clamp-2 leading-relaxed">
+                  <p className="text-stone-500 text-sm mt-1.5 line-clamp-2 leading-relaxed">
                     {language === 'kn' ? item.descriptionKn : item.description}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-stone-100">
+                <div className="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-stone-100">
                   <div>
-                    <span className="font-serif font-black text-xl text-temple-900">
+                    <span className="font-semibold text-base text-temple-900">
                       ₹{item.price}
                     </span>
                   </div>
 
                   <button
                     onClick={() => addToCart(item)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-temple-950 font-bold text-xs shadow-xs transition active:scale-95"
+                    className="min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-temple-950 font-bold text-xs shadow-xs transition active:scale-95"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{copy('menu_addToCart')}</span>
@@ -344,13 +331,13 @@ export const HomePage: React.FC = () => {
                 <Heart className="w-3.5 h-3.5 text-gold-400 fill-gold-400" />
                 <span>{copy('story_badge')}</span>
               </div>
-              <h2 className="font-serif font-bold text-3xl sm:text-4xl text-gold-400">
+              <h2 className="font-serif font-bold text-2xl sm:text-3xl text-gold-400">
                 {copy('home_ourStoryTitle')}
               </h2>
-              <p className="text-stone-300 text-sm sm:text-base leading-relaxed">
+              <p className="text-stone-300 text-base leading-relaxed">
                 {copy('home_ourStoryP1')}
               </p>
-              <p className="text-stone-300 text-sm sm:text-base leading-relaxed">
+              <p className="text-stone-300 text-base leading-relaxed">
                 {copy('home_ourStoryP2')}
               </p>
             </div>
@@ -389,7 +376,7 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-3xl border border-gold-300/80 shadow-traditional p-8 sm:p-12">
           <div className="text-center max-w-2xl mx-auto space-y-3 mb-10">
-            <h2 className="font-serif font-bold text-3xl text-temple-900">
+            <h2 className="font-serif font-bold text-2xl sm:text-3xl text-temple-900">
               {copy('home_locationTitle')}
             </h2>
             <p className="text-stone-600 text-sm">
@@ -404,7 +391,7 @@ export const HomePage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <h4 className="font-serif font-bold text-stone-900 text-base">{copy('home_addressLabel')}</h4>
-                <p className="text-xs text-stone-600 leading-relaxed">
+                <p className="text-sm text-stone-600 leading-relaxed">
                   {profile?.address}
                 </p>
               </div>
@@ -416,8 +403,8 @@ export const HomePage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <h4 className="font-serif font-bold text-stone-900 text-base">{copy('home_hoursLabel')}</h4>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  {profile?.opening_hours}
+                <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-line">
+                  {orderServiceTimingLines(profile?.opening_hours)}
                 </p>
               </div>
             </div>
@@ -428,7 +415,7 @@ export const HomePage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <h4 className="font-serif font-bold text-stone-900 text-base">{copy('home_phoneLabel')}</h4>
-                <p className="text-xs text-stone-600 leading-relaxed">
+                <p className="text-sm text-stone-600 leading-relaxed">
                   {profile?.phone && <a href={`tel:${profile.phone.replace(/[^+0-9]/g, '')}`}>{profile.phone}</a>}
                 </p>
               </div>

@@ -55,7 +55,7 @@ export const translations = {
     cart: {
       title: 'Your Order Basket',
       emptyTitle: 'Your basket is empty',
-      emptySubtitle: 'Explore our fragrant Sakleshpur menu and add delicious offerings.',
+      emptySubtitle: 'Explore our fragrant Tumkur menu and add delicious offerings.',
       browseMenu: 'Browse Menu',
       itemTotal: 'Item Total',
       gstLabel: 'Taxes & Restaurant Charges (5% GST)',

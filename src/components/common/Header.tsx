@@ -1,5 +1,6 @@
+import { orderServiceTimingLines } from '../../services/serviceSchedule';
 import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
@@ -26,13 +27,42 @@ export const Header: React.FC = () => {
   const { itemCount } = useCart();
   const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
+  const headerRef = useRef<HTMLElement>(null);
+  const [homeLogoScrolledPast, setHomeLogoScrolledPast] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
 
+  useEffect(() => {
+    if (location.pathname !== '/') return;
+    const welcome = document.getElementById('home-welcome-brand');
+    const header = headerRef.current;
+    if (!welcome || !header) return;
+    let observer: IntersectionObserver | undefined;
+    const update = () => {
+      setHomeLogoScrolledPast(welcome.getBoundingClientRect().bottom <= 0);
+    };
+    const observe = () => {
+      observer?.disconnect();
+      update();
+      observer = new IntersectionObserver(update, {
+        rootMargin: '0px',
+        threshold: 0,
+      });
+      observer.observe(welcome);
+    };
+    observe();
+    const resize = new ResizeObserver(observe);
+    resize.observe(header);
+    resize.observe(welcome);
+    return () => { observer?.disconnect(); resize.disconnect(); };
+  }, [location.pathname]);
+
+  const showHeaderLogo = location.pathname !== '/' || homeLogoScrolledPast;
+
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gold-200/60 shadow-sm transition-all">
+    <header ref={headerRef} className={`${location.pathname === '/' ? `fixed inset-x-0 top-0 ${showHeaderLogo ? 'visible translate-y-0' : 'invisible -translate-y-full pointer-events-none'}` : 'sticky top-0'} z-40 bg-white/95 backdrop-blur-md border-b border-gold-200/60 shadow-sm transition-transform duration-200 motion-reduce:transition-none`}>
       {/* Top sacred banner */}
       <div className="bg-gradient-to-r from-temple-900 via-temple-800 to-temple-900 text-gold-300 text-[11px] font-medium py-1 px-4 text-center tracking-wide flex items-center justify-center gap-2 border-b border-gold-700/30">
         <span className="text-gold-400">॥ ಶ್ರೀ ಗುರುದೇವ ದತ್ತ ॥</span>
@@ -47,7 +77,7 @@ export const Header: React.FC = () => {
           {/* Brand Logo & Title */}
           <Link to="/" className="flex items-center gap-3 group">
             {/* Logo Emblem */}
-            <div className="relative w-14 h-14 rounded-2xl bg-white overflow-hidden p-0.5 border-2 border-gold-400 shadow-traditional transition-transform group-hover:scale-105 shrink-0 flex items-center justify-center">
+            <div className="relative w-14 h-14 rounded-2xl bg-white overflow-hidden p-0.5 border-2 border-gold-400 shadow-traditional shrink-0 flex items-center justify-center">
               <img
                 src={profile?.home_content.logo_url || undefined}
                 alt={profile?.restaurant_name || 'Restaurant logo'}
@@ -285,7 +315,7 @@ export const Footer: React.FC = () => {
             </p>
             <div className="flex items-center gap-2 text-gold-300 text-xs font-semibold">
               <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping" />
-              <span>100% Pure Vegetarian Traditional Sakleshpur Delicacies</span>
+              <span>100% Pure Vegetarian Traditional Tumkur Delicacies</span>
             </div>
           </div>
 
@@ -295,7 +325,7 @@ export const Footer: React.FC = () => {
               Service Timings
             </h4>
             <div className="text-sm text-stone-300 space-y-1">
-              <p>{profile?.opening_hours}</p>
+              <p className="whitespace-pre-line">{orderServiceTimingLines(profile?.opening_hours)}</p>
             </div>
           </div>
 
