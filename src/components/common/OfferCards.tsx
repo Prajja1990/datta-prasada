@@ -33,7 +33,7 @@ export function OfferCards({ menuItems }: { menuItems: MenuItem[] }) {
               <h3 className="text-base font-semibold leading-snug text-stone-900">{offer.name}</h3>
               <p className="text-sm leading-relaxed text-stone-500 line-clamp-2">{offer.description}</p>
             </div>
-            <img src={offer.imageUrl || '/logo.jpg'} alt={offer.name} loading="lazy" className="w-24 h-24 shrink-0 rounded-xl object-cover bg-stone-50" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.jpg'; e.currentTarget.style.objectFit = 'contain'; }} />
+            <img src={offer.imageUrl || '/logo.png'} alt={offer.name} loading="lazy" className="w-24 h-24 shrink-0 rounded-xl object-cover bg-stone-50" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; e.currentTarget.style.objectFit = 'contain'; }} />
           </div>
           {offer.offerType === 'ADDON' && <p className="text-xs">With {items.find(line => line.menuItem.id === offer.parentItemId)?.menuItem.name}. One per parent item.</p>}
           {(offer.offerRegularPrice || 0) > offer.price && <p className="text-sm text-green-800"><s className="text-stone-500">₹{offer.offerRegularPrice!.toFixed(2)}</s> · Save ₹{(offer.offerRegularPrice! - offer.price).toFixed(2)}</p>}

@@ -91,7 +91,7 @@ export function AdminOffersPage() {
           {kind === 'ADDON' && <label>Required parent dish or combo<select required className={inputClass} value={parent} onChange={e => setParent(e.target.value)}><option value="">Select parent</option>{menu.filter(item => item.offerType !== 'ADDON' && item.id !== id).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
         </div>
         <div className="flex items-center gap-4">
-          <img src={image || menu.find(item => item.id === parts[0]?.menu_item_id)?.imageUrl || '/logo.jpg'} alt="Offer preview" className="w-24 h-24 rounded-xl border object-cover" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.jpg'; }} />
+          <img src={image || menu.find(item => item.id === parts[0]?.menu_item_id)?.imageUrl || '/logo.png'} alt="Offer preview" className="w-24 h-24 rounded-xl border object-cover" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; }} />
           <p className="text-sm text-stone-500">Leave Image URL empty to use the first included dish’s image.</p>
         </div>
         <h3 className="font-bold">Included dishes</h3>
@@ -112,7 +112,7 @@ export function AdminOffersPage() {
       <h2 className="text-xl font-bold">Saved offers</h2>
       {menu.filter(item => item.offerType).map(offer => <article key={offer.id} className="p-4 bg-white border rounded-xl flex flex-wrap gap-4 justify-between">
         <div className="flex gap-4 min-w-0 flex-1">
-          <img src={offer.imageUrl || '/logo.jpg'} alt={offer.name} loading="lazy" className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border bg-stone-50" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.jpg'; e.currentTarget.style.objectFit = 'contain'; }} />
+          <img src={offer.imageUrl || '/logo.png'} alt={offer.name} loading="lazy" className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border bg-stone-50" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; e.currentTarget.style.objectFit = 'contain'; }} />
           <div className="min-w-0"><strong>{offer.name} — ₹{offer.price.toFixed(2)}</strong><p className="text-sm">{offer.offerType} · {offer.description}</p><span className="text-xs text-stone-500">{offer.available ? 'Enabled' : 'Disabled'}</span></div></div>
         <div className="flex gap-3"><button disabled={busy} onClick={() => { setError(''); setNotice(''); setSearchParams({ edit: offer.id }); }}>Edit</button><button disabled={busy} onClick={async () => {
           setBusy(true); setError('');

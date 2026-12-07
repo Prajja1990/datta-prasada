@@ -1,3 +1,4 @@
+import { prepareOrderAlertSound, playAlertSound } from '../../services/alertSound';
 import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
 import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -83,6 +84,7 @@ export const CheckoutPage: React.FC = () => {
       setErrorMessage('Unable to load parcel charges. Please wait and try again.');
       return;
     }
+    const soundReady = prepareOrderAlertSound();
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -116,6 +118,9 @@ export const CheckoutPage: React.FC = () => {
             items: orderItems,
           });
 
+          // Sound only follows a successfully saved order, never a failed submission.
+          // Do not hold up confirmation if the browser pauses audio playback.
+          void soundReady.then(ready => { if (ready) void playAlertSound('placed'); });
           // 3. Clear cart and navigate to confirmation screen
           clearCart();
           navigate(`/order/${createdOrder.trackingToken}`);

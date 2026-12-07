@@ -1,3 +1,4 @@
+import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
 import { OrderFeedback } from '../../components/common/OrderFeedback';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -35,28 +36,6 @@ export const TrackOrderPage: React.FC = () => {
   const [order, setOrder] = useState<Order | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
-  const [hasPlayedChime, setHasPlayedChime] = useState(false);
-
-  // Play audio chime when order turns READY
-  const playReadyChime = () => {
-    try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-      osc.frequency.setValueAtTime(880.00, audioCtx.currentTime + 0.15); // A5
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.8);
-    } catch (e) {
-      // AudioContext may be restricted by browser policy before user gesture
-    }
-  };
-
   const lookupOrder = async (lookupKey: string) => {
     if (!lookupKey.trim()) return;
     const clean = lookupKey.trim();
@@ -89,29 +68,21 @@ export const TrackOrderPage: React.FC = () => {
       void store.getDatabaseOrderByTrackingToken(order.trackingToken).then((freshOrder) => {
         if (!freshOrder) return;
         setOrder(freshOrder);
-        if (freshOrder.orderStatus === 'READY' && !hasPlayedChime) {
-          playReadyChime();
-          setHasPlayedChime(true);
-        }
       }).catch((error) => console.error('Order tracking refresh failed:', error));
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [order?.trackingToken, hasPlayedChime]);
+  }, [order?.trackingToken]);
 
   useEffect(() => {
     const unsub = store.subscribe((eventType, payload) => {
       if (order && (eventType === 'ORDER_UPDATED' || eventType === 'ORDER_STATUS_READY')) {
         if (payload.id === order.id || payload.trackingToken === order.trackingToken) {
           setOrder(payload);
-          if (payload.orderStatus === 'READY' && !hasPlayedChime) {
-            playReadyChime();
-            setHasPlayedChime(true);
-          }
         }
       }
     });
     return unsub;
-  }, [order, hasPlayedChime]);
+  }, [order]);
 
   // Determine current active step index
   const getCurrentStepIndex = (status: OrderStatus) => {
@@ -173,6 +144,7 @@ export const TrackOrderPage: React.FC = () => {
       {/* Order Status Display */}
       {order && (
         <div className="space-y-6">
+          <CustomerReadyAlert key={order.id} order={order} />
           {/* Prominent Ready Banner if READY */}
           {isReady && (
             <div className="bg-gradient-to-r from-emerald-600 to-green-700 text-white rounded-2xl p-6 shadow-xl animate-bounce duration-1000 text-center space-y-2 border-2 border-gold-300">

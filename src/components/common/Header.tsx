@@ -66,8 +66,6 @@ export const Header: React.FC = () => {
       {/* Top sacred banner */}
       <div className="bg-gradient-to-r from-temple-900 via-temple-800 to-temple-900 text-gold-300 text-[11px] font-medium py-1 px-4 text-center tracking-wide flex items-center justify-center gap-2 border-b border-gold-700/30">
         <span className="text-gold-400">॥ ಶ್ರೀ ಗುರುದೇವ ದತ್ತ ॥</span>
-        <span className="hidden sm:inline text-gold-500">•</span>
-        <span className="hidden sm:inline">{language === 'kn' ? profile?.tagline_kn : profile?.tagline}</span>
         <span className="hidden md:inline text-gold-500">•</span>
         <span className="hidden md:inline">{profile?.address}</span>
       </div>
@@ -77,7 +75,7 @@ export const Header: React.FC = () => {
           {/* Brand Logo & Title */}
           <Link to="/" className="flex items-center gap-3 group">
             {/* Logo Emblem */}
-            <div className="relative w-14 h-14 rounded-2xl bg-white overflow-hidden p-0.5 border-2 border-gold-400 shadow-traditional shrink-0 flex items-center justify-center">
+            <div className="relative w-20 h-14 rounded-2xl bg-white overflow-hidden p-0.5 border-2 border-gold-400 shadow-traditional shrink-0 flex items-center justify-center">
               <img
                 src={profile?.home_content.logo_url || undefined}
                 alt={profile?.restaurant_name || 'Restaurant logo'}
@@ -88,9 +86,6 @@ export const Header: React.FC = () => {
             <div className="flex flex-col">
               <span className="font-serif font-black text-2xl tracking-tight text-temple-900 leading-none group-hover:text-gold-700 transition">
                 {profile?.restaurant_name}
-              </span>
-              <span className="text-[11px] font-medium tracking-wide text-gold-700 mt-1">
-                {language === 'kn' ? profile?.tagline_kn : profile?.tagline}
               </span>
             </div>
           </Link>

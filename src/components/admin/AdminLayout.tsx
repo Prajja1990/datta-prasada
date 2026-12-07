@@ -98,7 +98,7 @@ export const AdminLayout: React.FC = () => {
             <Link to="/" className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-white overflow-hidden p-0.5 border border-gold-400 shrink-0">
                 <img
-                  src="/logo.jpg"
+                  src="/logo.png"
                   alt="Datta Prasada"
                   className="w-full h-full restaurant-logo"
                 />

@@ -280,7 +280,7 @@ export const StaffOrdersPage: React.FC = () => {
 
                   {/* Status Advancer Buttons */}
                   <div className="flex items-center gap-1.5">
-                    {order.orderStatus === 'PLACED' && (
+                    {order.orderStatus === 'PLACED' && order.paymentStatus === 'PAID' && (
                       <button
                         onClick={() => handleStatusChange(order.id, 'ACCEPTED')}
                         className="px-3 py-1.5 bg-temple-700 hover:bg-temple-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"

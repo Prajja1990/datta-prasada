@@ -65,7 +65,7 @@ export const HomePage: React.FC = () => {
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               <div id="home-welcome-brand" className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white overflow-hidden p-1 border-2 border-gold-400 shadow-traditional shrink-0">
+                <div className="w-28 h-20 sm:w-36 sm:h-24 rounded-2xl bg-white overflow-hidden p-1 border-2 border-gold-400 shadow-traditional shrink-0">
                   <img
                     src={profile?.home_content.logo_url || undefined}
                     alt={profile?.restaurant_name || 'Restaurant logo'}
@@ -287,7 +287,7 @@ export const HomePage: React.FC = () => {
               className="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm hover:shadow-md transition flex gap-4 group"
             >
               <div className="order-2 w-24 shrink-0">
-                <img src={item.imageUrl || '/logo.jpg'} alt={item.name} loading="lazy" className="w-24 h-24 rounded-xl object-cover bg-stone-100" />
+                <img src={item.imageUrl || '/logo.png'} alt={item.name} loading="lazy" className="w-24 h-24 rounded-xl object-cover bg-stone-100" />
               </div>
 
               {/* Details */}
@@ -421,6 +421,28 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
           </div>
+          {profile?.home_content.fssai_registration_number && (
+            <section aria-label="FSSAI registration" className="mt-8 border-t border-stone-200 pt-6">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 text-center sm:text-left">
+                <img
+                  src={profile.home_content.fssai_logo_url || '/fssai-logo.png'}
+                  alt="FSSAI — Food Safety and Standards Authority of India"
+                  loading="lazy"
+                  className="h-14 w-14 shrink-0 object-contain"
+                />
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-stone-700">
+                    {language === 'kn' ? 'FSSAI ನೋಂದಣಿ' : 'FSSAI Registration'}
+                  </h3>
+                  <p className="text-base font-semibold tabular-nums tracking-wide text-temple-900">
+                    <span className="sr-only">{language === 'kn' ? 'ನೋಂದಣಿ ಸಂಖ್ಯೆ: ' : 'Registration number: '}</span>
+                    {profile.home_content.fssai_registration_number}
+                  </p>
+                  <p className="text-xs text-stone-500">Food Safety and Standards Authority of India</p>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import { RestaurantOrderAlerts } from './components/common/OrderAlerts';
 import { AdminOffersPage } from './pages/admin/AdminOffersPage';
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
@@ -53,6 +54,7 @@ export function App() {
         <AuthProvider>
           <CartProvider>
             <BrowserRouter>
+              <RestaurantOrderAlerts />
               <Routes>
                 {/* Customer Storefront Routes */}
                 <Route element={<CustomerLayout />}>

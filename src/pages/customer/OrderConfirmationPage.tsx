@@ -1,3 +1,4 @@
+import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
 import { OrderFeedback } from '../../components/common/OrderFeedback';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -29,17 +30,29 @@ export const OrderConfirmationPage: React.FC = () => {
   useEffect(() => {
     if (!orderId) return;
     let active = true;
-    void store.getDatabaseOrderByTrackingToken(orderId).then((found) => {
-      if (active && found) {
+    let loading = false;
+    let celebrated = false;
+    setOrder(null);
+    const load = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const found = await store.getDatabaseOrderByTrackingToken(orderId);
+        if (!active || !found) return;
         setOrder(found);
-        try {
-          confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ['#D97706', '#1B4332', '#FBBF24', '#CCA86E'] });
-        } catch {
-          // Ignore when browser animation APIs are unavailable.
+        if (!celebrated) {
+          celebrated = true;
+          try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ['#D97706', '#1B4332', '#FBBF24', '#CCA86E'] }); } catch { /* Animation is optional. */ }
         }
-      }
-    }).catch((error) => console.error('Order confirmation lookup failed:', error));
-    return () => { active = false; };
+      } catch (error) { console.error('Order confirmation lookup failed:', error); }
+      finally { loading = false; }
+    };
+    const refresh = () => { void load(); };
+    refresh();
+    const timer = window.setInterval(refresh, 5000);
+    const unsubscribe = store.subscribe(refresh);
+    window.addEventListener('focus', refresh);
+    return () => { active = false; window.clearInterval(timer); unsubscribe(); window.removeEventListener('focus', refresh); };
   }, [orderId]);
 
   if (!order) {
@@ -56,6 +69,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 pb-28">
+      <CustomerReadyAlert key={order.id} order={order} />
       {/* Success Badge */}
       <div className="text-center space-y-3">
         <div className="w-16 h-16 rounded-full bg-temple-50 border-2 border-temple-600 text-temple-700 flex items-center justify-center mx-auto shadow-sm">

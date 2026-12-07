@@ -84,7 +84,7 @@ export const StaffLoginPage: React.FC = () => {
         <div className="text-center space-y-2">
           <div className="w-24 h-24 rounded-2xl bg-white overflow-hidden p-1 mx-auto border-2 border-gold-400 shadow-traditional flex items-center justify-center">
             <img
-              src="/logo.jpg"
+              src="/logo.png"
               alt="Datta Prasada"
               className="w-full h-full restaurant-logo"
             />

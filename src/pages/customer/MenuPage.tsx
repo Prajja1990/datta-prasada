@@ -180,7 +180,7 @@ export const MenuPage: React.FC = () => {
                   <span className="mt-auto inline-flex items-center gap-1 text-xs text-stone-500"><Clock className="w-3 h-3" />{item.preparationTimeMinutes} {t.menu.prepTime}</span>
                 </div>
                 <div className="w-28 shrink-0 flex flex-col items-stretch gap-3">
-                  <img src={item.imageUrl || '/logo.jpg'} alt={item.name} loading="lazy" className="h-24 w-28 rounded-xl object-cover bg-stone-50" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/logo.jpg'; event.currentTarget.style.objectFit = 'contain'; }} />
+                  <img src={item.imageUrl || '/logo.png'} alt={item.name} loading="lazy" className="h-24 w-28 rounded-xl object-cover bg-stone-50" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/logo.png'; event.currentTarget.style.objectFit = 'contain'; }} />
                   {isAvailable ? qty > 0 ? (
                     <div className="flex items-center justify-between rounded-xl border border-gold-300 bg-amber-50 overflow-hidden">
                       <button aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.id, qty - 1)} className="min-h-11 w-9 flex items-center justify-center text-temple-900 hover:bg-gold-100"><Minus className="w-4 h-4" /></button>

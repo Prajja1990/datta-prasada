@@ -63,6 +63,7 @@ export const AdminSettingsPage: React.FC = () => {
     setIsSaved(false);
     setError(null);
     try {
+      if (homeContent.fssai_registration_number && !/^\d{14}$/.test(homeContent.fssai_registration_number)) throw new Error('FSSAI registration number must contain exactly 14 digits.');
       const hours = scheduleConfigured ? formatServiceSchedule(schedule) : openingHours;
       const content = scheduleConfigured ? { ...homeContent, service_schedule: JSON.stringify(schedule) } : homeContent;
       await saveRestaurantSettings({
@@ -195,6 +196,12 @@ export const AdminSettingsPage: React.FC = () => {
           <label htmlFor="restaurant-gstin" className="block text-xs font-bold text-stone-700 mb-1">GSTIN (shown on receipts when provided)</label>
           <input id="restaurant-gstin" type="text" maxLength={15} value={homeContent.gstin || ''} onChange={e => setHomeContent(previous => ({ ...previous, gstin: e.target.value.toUpperCase().trim() }))} className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm" />
         </div>
+        <section className="space-y-3 rounded-2xl border border-stone-200 p-4">
+          <div className="flex items-center gap-3"><img src="/fssai-logo.png" alt="FSSAI" className="h-12 w-12 object-contain" /><h3 className="font-serif font-bold">FSSAI Registration</h3></div>
+          <label htmlFor="fssai-registration" className="block text-sm font-bold">Registration number</label>
+          <input id="fssai-registration" type="text" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} value={homeContent.fssai_registration_number || ''} onChange={e => setHomeContent(previous => ({ ...previous, fssai_registration_number: e.target.value.replace(/\D/g, '') }))} className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-mono" aria-describedby="fssai-help" />
+          <p id="fssai-help" className="text-xs text-stone-500">Enter the 14-digit number from your registration certificate. The logo and number appear on all bills and kitchen slips.</p>
+        </section>
         {/* Taxes & UPI Billing */}
         <div className="space-y-4 pt-4 border-t border-stone-100">
           <h3 className="font-serif font-bold text-base text-stone-900 border-b border-stone-100 pb-2">

@@ -56,7 +56,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
           >
             {/* Header */}
             <div className="text-center mb-3">
-              {profile?.home_content.logo_url && <div className="w-12 h-12 mx-auto mb-1.5 rounded-lg overflow-hidden border border-stone-300">
+              {profile?.home_content.logo_url && <div className="w-24 h-16 mx-auto mb-1.5 rounded-lg overflow-hidden border border-stone-300">
                 <img src={profile.home_content.logo_url} alt={profile.restaurant_name} className="w-full h-full grayscale contrast-125 restaurant-logo" />
               </div>}
               <div className="font-bold text-base tracking-wider uppercase font-serif">
@@ -70,6 +70,10 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
               </div>
               {profile?.phone && <div className="text-[9px] text-stone-500">Phone: {profile.phone}</div>}
               {profile?.home_content.gstin && <div className="text-[9px] text-stone-500">GSTIN: {profile.home_content.gstin}</div>}
+              {profile?.home_content.fssai_registration_number && <div className="my-2 flex flex-col items-center gap-1">
+                <img src={profile.home_content.fssai_logo_url || '/fssai-logo.png'} alt="FSSAI" className="w-12 h-10 object-contain grayscale" />
+                <div className="text-[10px] font-semibold">FSSAI Reg. No.: {profile.home_content.fssai_registration_number}</div>
+              </div>}
               <div className="border-t border-b border-dashed border-stone-400 my-2 py-1 font-bold text-[11px]">
                 {mode === 'KOT' ? '*** KITCHEN ORDER TICKET ***' : profile?.home_content.gstin ? '*** TAX INVOICE / RECEIPT ***' : '*** RECEIPT ***'}
               </div>
