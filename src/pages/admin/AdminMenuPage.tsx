@@ -24,6 +24,12 @@ export const AdminMenuPage: React.FC = () => {
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [catalogFilter, setCatalogFilter] = useState('ALL');
+  const catalogGroups = (['MORNING', 'EVENING', 'WEEKEND', 'FESTIVAL', 'ALWAYS'] as const).map(key => ({
+    key, label: catalogLabels[key],
+    items: menuItems.filter(item => (item.catalogType || 'ALWAYS') === key).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
+  }));
+  const visibleCatalogGroups = catalogGroups.filter(group => group.items.length && (catalogFilter === 'ALL' || catalogFilter === group.key));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
@@ -165,6 +171,10 @@ export const AdminMenuPage: React.FC = () => {
         </button>
       </div>
 
+      <nav aria-label="Filter menu by catalog" className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={catalogFilter === 'ALL'} onClick={() => setCatalogFilter('ALL')} className={`rounded-xl px-4 py-2 text-sm font-semibold border ${catalogFilter === 'ALL' ? 'bg-temple-700 text-white border-temple-700' : 'bg-white text-stone-700 border-stone-200'}`}>All catalogs ({menuItems.length})</button>
+        {catalogGroups.map(group => <button key={group.key} type="button" aria-pressed={catalogFilter === group.key} onClick={() => setCatalogFilter(group.key)} className={`rounded-xl px-4 py-2 text-sm font-semibold border ${catalogFilter === group.key ? 'bg-temple-700 text-white border-temple-700' : 'bg-white text-stone-700 border-stone-200'}`}>{group.label} ({group.items.length})</button>)}
+      </nav>
       {/* Menu Items Table / Grid */}
       <div className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
@@ -181,8 +191,9 @@ export const AdminMenuPage: React.FC = () => {
                 <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
-              {menuItems.map((item) => {
+            {visibleCatalogGroups.map(group => <tbody key={group.key} aria-label={`${group.label} catalog`} className="divide-y divide-stone-100">
+              <tr className="bg-amber-50 border-y border-gold-200"><th scope="rowgroup" colSpan={8} className="px-4 py-3 text-left text-sm font-bold text-temple-900">{group.label} catalog <span className="ml-2 rounded-full bg-white border border-gold-200 px-2 py-0.5 text-xs font-semibold">{group.items.length} {group.items.length === 1 ? 'dish' : 'dishes'}</span></th></tr>
+              {group.items.map((item) => {
                 const category = categories.find(c => c.id === item.categoryId);
 
                 return (
@@ -214,6 +225,7 @@ export const AdminMenuPage: React.FC = () => {
                     <td className="p-4 font-medium text-stone-600">
                       {category ? category.name : '—'}
                       <div className="text-xs text-gold-700 mt-1">{catalogLabels[item.catalogType || 'ALWAYS']}</div>
+                      {(item.catalogType === 'WEEKEND' || item.catalogType === 'FESTIVAL') && <div className="text-xs text-stone-500 mt-1 capitalize">{item.catalogSessions?.join(' · ')}</div>}
                     </td>
 
                     {/* Price */}
@@ -271,7 +283,8 @@ export const AdminMenuPage: React.FC = () => {
                   </tr>
                 );
               })}
-            </tbody>
+            </tbody>)}
+            {!visibleCatalogGroups.length && <tbody><tr><td colSpan={8} className="p-8 text-center text-stone-500">No dishes in this catalog yet.</td></tr></tbody>}
           </table>
         </div>
       </div>

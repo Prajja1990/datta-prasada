@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { store } from '../../services/store';
+import { loadDatabaseAuditLogs } from '../../services/restaurantDatabase';
 import { AuditLog } from '../../types';
 import { 
   ShieldAlert, 
@@ -19,27 +19,36 @@ export const AdminAuditLogsPage: React.FC = () => {
   const [selectedEntity, setSelectedEntity] = useState<string>('ALL');
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
 
-  const loadData = () => {
-    setLogs(store.getAuditLogs());
-  };
-
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
   useEffect(() => {
-    loadData();
-    const unsub = store.subscribe(() => loadData());
-    return unsub;
-  }, []);
-
-  const filteredLogs = logs.filter(log => {
-    const matchesEntity = selectedEntity === 'ALL' || log.entityType === selectedEntity;
-    const q = searchQuery.toLowerCase().trim();
-    const matchesSearch = !q || (
-      log.action.toLowerCase().includes(q) ||
-      log.actorName.toLowerCase().includes(q) ||
-      log.entityType.toLowerCase().includes(q) ||
-      log.entityId.toLowerCase().includes(q)
-    );
-    return matchesEntity && matchesSearch;
-  });
+    const timer = window.setTimeout(() => { setDebouncedSearch(searchQuery); setPage(0); }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+  useEffect(() => {
+    let active = true;
+    let loadingRequest = false;
+    const load = async () => {
+      if (loadingRequest) return;
+      loadingRequest = true;
+      setLoading(true);
+      try {
+        const result = await loadDatabaseAuditLogs(page, selectedEntity, debouncedSearch);
+        if (active) { setLogs(result.logs); setTotal(result.total); setError(''); }
+      } catch (error: any) { if (active) { setLogs([]); setTotal(0); setError(error.message || 'Unable to load database audit records.'); } }
+      finally { loadingRequest = false; if (active) setLoading(false); }
+    };
+    const refresh = () => { void load(); };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+  }, [page, selectedEntity, debouncedSearch, refreshKey]);
+  const filteredLogs = logs;
 
   const toggleExpand = (id: string) => {
     setExpandedLogId(expandedLogId === id ? null : id);
@@ -55,15 +64,16 @@ export const AdminAuditLogsPage: React.FC = () => {
             <span>Enterprise Security Audit Trail</span>
           </div>
           <h1 className="font-serif font-black text-3xl text-stone-900">
-            Immutable Audit Trail
+            Security Audit Trail
           </h1>
           <p className="text-stone-500 text-xs sm:text-sm mt-0.5">
-            Cryptographically recorded operational actions, price alterations, status shifts, and logins
+            Operational and security events recorded in the database.
           </p>
         </div>
 
         <button
-          onClick={loadData}
+          onClick={() => setRefreshKey(value => value + 1)}
+          disabled={loading}
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-bold rounded-xl shadow-xs transition"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -85,10 +95,10 @@ export const AdminAuditLogsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 w-full sm:w-auto">
-          {['ALL', 'ORDER', 'MENU_ITEM', 'CATEGORY', 'PAYMENT', 'USER', 'SETTING'].map((ent) => (
+          {['ALL', 'ORDER', 'MENU_ITEM', 'CATEGORY', 'PAYMENT', 'USER', 'SETTING', 'ROLE_PERMISSION'].map((ent) => (
             <button
               key={ent}
-              onClick={() => setSelectedEntity(ent)}
+              onClick={() => { setSelectedEntity(ent); setPage(0); setExpandedLogId(null); }}
               className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 selectedEntity === ent
                   ? 'bg-temple-700 text-white shadow-xs'
@@ -101,11 +111,13 @@ export const AdminAuditLogsPage: React.FC = () => {
         </div>
       </div>
 
+      {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
+      <p role="status" className="text-sm text-stone-500">{loading ? 'Loading database audit records…' : `${total} audit records · Page ${page + 1} of ${Math.max(1, Math.ceil(total / 50))}`}</p>
       {/* Audit Log Entries List */}
       <div className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden divide-y divide-stone-100">
         {filteredLogs.length === 0 ? (
           <div className="p-8 text-center text-xs text-stone-500">
-            No audit records found matching this criteria.
+            {loading ? 'Loading…' : error ? 'Audit records could not be loaded.' : 'No database audit records match these filters.'}
           </div>
         ) : (
           filteredLogs.map((log) => {
@@ -180,6 +192,10 @@ export const AdminAuditLogsPage: React.FC = () => {
           })
         )}
       </div>
+      <nav aria-label="Audit log pages" className="flex items-center justify-between gap-3">
+        <button type="button" disabled={loading || page === 0} onClick={() => { setPage(value => value - 1); setExpandedLogId(null); }} className="px-4 py-2 border rounded-xl text-sm disabled:opacity-40">Previous</button>
+        <button type="button" disabled={loading || (page + 1) * 50 >= total} onClick={() => { setPage(value => value + 1); setExpandedLogId(null); }} className="px-4 py-2 border rounded-xl text-sm disabled:opacity-40">Next</button>
+      </nav>
     </div>
   );
 };

@@ -64,6 +64,7 @@ export const AdminSettingsPage: React.FC = () => {
     setError(null);
     try {
       if (homeContent.fssai_registration_number && !/^\d{14}$/.test(homeContent.fssai_registration_number)) throw new Error('FSSAI registration number must contain exactly 14 digits.');
+      if (homeContent.grand_opening_enabled === 'true' && (!homeContent.grand_opening_date || !homeContent.grand_opening_title?.trim())) throw new Error('Enter the event date and heading before enabling the announcement.');
       const hours = scheduleConfigured ? formatServiceSchedule(schedule) : openingHours;
       const content = scheduleConfigured ? { ...homeContent, service_schedule: JSON.stringify(schedule) } : homeContent;
       await saveRestaurantSettings({
@@ -201,6 +202,18 @@ export const AdminSettingsPage: React.FC = () => {
           <label htmlFor="fssai-registration" className="block text-sm font-bold">Registration number</label>
           <input id="fssai-registration" type="text" inputMode="numeric" pattern="[0-9]{14}" maxLength={14} value={homeContent.fssai_registration_number || ''} onChange={e => setHomeContent(previous => ({ ...previous, fssai_registration_number: e.target.value.replace(/\D/g, '') }))} className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-mono" aria-describedby="fssai-help" />
           <p id="fssai-help" className="text-xs text-stone-500">Enter the 14-digit number from your registration certificate. The logo and number appear on all bills and kitchen slips.</p>
+        </section>
+        <section className="space-y-4 rounded-2xl border border-gold-200 bg-amber-50/40 p-4">
+          <h3 className="font-serif font-bold text-lg">Announcements</h3>
+          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={homeContent.grand_opening_enabled === 'true'} onChange={e => setHomeContent(previous => ({ ...previous, grand_opening_enabled: String(e.target.checked) }))} />Show announcement popup on the home page</label>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="text-sm">Event date<input type="date" required={homeContent.grand_opening_enabled === 'true'} value={homeContent.grand_opening_date || ''} onChange={e => setHomeContent(previous => ({ ...previous, grand_opening_date: e.target.value }))} className="block w-full mt-1 px-3 py-2 rounded-xl border border-stone-200" /></label>
+            <label className="text-sm">Time (optional)<input type="text" value={homeContent.grand_opening_time || ''} placeholder="e.g. 9:00 AM onwards" onChange={e => setHomeContent(previous => ({ ...previous, grand_opening_time: e.target.value }))} className="block w-full mt-1 px-3 py-2 rounded-xl border border-stone-200" /></label>
+          </div>
+          <label className="block text-sm">Heading<input type="text" required={homeContent.grand_opening_enabled === 'true'} maxLength={100} value={homeContent.grand_opening_title || ''} onChange={e => setHomeContent(previous => ({ ...previous, grand_opening_title: e.target.value }))} className="block w-full mt-1 px-3 py-2 rounded-xl border border-stone-200" /></label>
+          <label className="block text-sm">Announcement message<textarea rows={3} maxLength={500} value={homeContent.grand_opening_message || ''} onChange={e => setHomeContent(previous => ({ ...previous, grand_opening_message: e.target.value }))} className="block w-full mt-1 px-3 py-2 rounded-xl border border-stone-200" /></label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={homeContent.announcement_confetti !== 'false'} onChange={e => setHomeContent(previous => ({ ...previous, announcement_confetti: String(e.target.checked) }))} />Show celebration confetti (respects reduced-motion preferences)</label>
+          <p className="text-xs text-stone-500">The announcement opens as a dialog every time the home page is opened or refreshed. Visitors can close it; a small banner remains. The dialog and banner automatically disappear after the event date (India time). Change the date, heading and message to reuse it for future events.</p>
         </section>
         {/* Taxes & UPI Billing */}
         <div className="space-y-4 pt-4 border-t border-stone-100">

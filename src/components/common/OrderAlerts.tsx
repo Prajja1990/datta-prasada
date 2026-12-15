@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useSyncExternalStore } from 'react';
-import { enableAlertSound, muteAlertSound, playAlertSound, subscribeAlertSound, isAlertSoundEnabled } from '../../services/alertSound';
+import { enableAlertSound, playAlertSound, subscribeAlertSound, isAlertSoundEnabled } from '../../services/alertSound';
 import { Link, useLocation } from 'react-router-dom';
-import { BellRing, X } from 'lucide-react';
+import { BellRing, X, Minimize2, Maximize2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -22,11 +22,7 @@ function SoundControl() {
   };
   return <div className="print:hidden space-y-1">
     <div className="flex flex-wrap gap-2 items-center">
-      <button type="button" aria-pressed={enabled} onClick={async () => {
-        setError(''); setMessage('');
-        if (enabled) muteAlertSound();
-        else await testSound();
-      }} className="rounded-xl border border-gold-300 bg-white text-temple-900 px-3 py-2 text-xs font-semibold">{enabled ? 'Mute alert sound' : 'Enable alert sound'}</button>
+      <span className="text-xs font-semibold">{enabled ? 'Notification sound is on' : 'Sound turns on after your first tap'}</span>
       <button type="button" onClick={testSound} className="rounded-xl px-3 py-2 text-xs font-semibold underline">Test sound</button>
     </div>
     {(error || message) && <p role="status" className="max-w-xs text-xs">{error || message}</p>}
@@ -41,6 +37,10 @@ export function RestaurantOrderAlerts() {
   const { language } = useLanguage();
   const { pathname } = useLocation();
   const [received, setReceived] = useState<ReceivedOrder[]>([]);
+  const [minimized, setMinimized] = useState(false);
+  const audioReady = useSyncExternalStore(subscribeAlertSound, isAlertSoundEnabled);
+  const soundedOrders = useRef(new Set<string>());
+  const playing = useRef(false);
   const staffScreen = pathname.startsWith('/admin/') || pathname === '/staff/orders' || pathname === '/kitchen';
   const canReceive = !!user && staffScreen && (hasPermission('orders.view_all') || hasPermission('orders.prepare'));
   useEffect(() => {
@@ -57,7 +57,6 @@ export function RestaurantOrderAlerts() {
         if (!active || error || !data) return;
         const pendingOrders = data as ReceivedOrder[];
         const fresh = pendingOrders.filter(order => !seen.has(order.id));
-        if (fresh.length) void playAlertSound('received');
         pendingOrders.forEach(order => seen.add(order.id));
         const pending = new Set(pendingOrders.map(order => order.id));
         setReceived(previous => [...fresh, ...previous.filter(order => pending.has(order.id))]);
@@ -70,9 +69,23 @@ export function RestaurantOrderAlerts() {
     window.addEventListener('focus', refresh);
     return () => { active = false; unsubscribe(); window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [canReceive, user?.id]);
+  useEffect(() => {
+    if (!canReceive) { soundedOrders.current.clear(); return; }
+    const fresh = received.filter(order => !soundedOrders.current.has(order.id));
+    if (!audioReady || !fresh.length || playing.current) return;
+    playing.current = true;
+    void playAlertSound('received').then(success => {
+      if (success) fresh.forEach(order => soundedOrders.current.add(order.id));
+    }).finally(() => { playing.current = false; });
+  }, [received, audioReady, canReceive]);
   if (!canReceive) return null;
   return <>
-    <div className="print:hidden fixed bottom-4 right-4 z-40 rounded-xl bg-white p-2 border border-stone-200 shadow-md text-stone-900"><SoundControl /></div>
+    <div className="print:hidden fixed bottom-4 right-4 z-40 rounded-xl bg-white p-2 border border-stone-200 shadow-md text-stone-900">
+      {minimized ? <button type="button" aria-label="Expand notification panel" aria-expanded={false} onClick={() => setMinimized(false)} className="flex items-center gap-2 p-2"><BellRing className="w-5 h-5 text-amber-600" /><Maximize2 className="w-4 h-4" /></button> : <>
+        <div className="flex items-center justify-between gap-4 mb-2"><span className="text-xs font-bold">Order notifications</span><button type="button" aria-label="Minimize notification panel" aria-expanded={true} onClick={() => setMinimized(true)} className="p-2 rounded-lg hover:bg-stone-100"><Minimize2 className="w-4 h-4" /></button></div>
+        <SoundControl />
+      </>}
+    </div>
     {received.length > 0 && <aside role="alert" aria-atomic="true" className="print:hidden fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[60] rounded-2xl border border-amber-300 bg-white p-4 shadow-xl text-stone-900">
     <div className="flex gap-3 items-start">
       <BellRing className="w-6 h-6 shrink-0 text-amber-600" />
@@ -100,7 +113,6 @@ export function CustomerReadyAlert({ order }: { order: Order }) {
     }
   }, [order.orderStatus, dismissed, enabled]);
   return <>
-    <SoundControl />
     {order.orderStatus === 'READY' && !dismissed && <aside role="alert" aria-atomic="true" className="print:hidden fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[60] rounded-2xl border border-green-300 bg-temple-800 text-white p-5 shadow-xl">
     <div className="flex items-start gap-3">
       <BellRing className="w-7 h-7 shrink-0 text-gold-300" />

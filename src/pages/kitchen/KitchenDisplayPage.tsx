@@ -1,3 +1,4 @@
+import { Link, useNavigate } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -16,11 +17,27 @@ import {
   AlertTriangle,
   RefreshCw,
   Maximize2,
+  ArrowLeft,
+  LogOut,
   Key
 } from 'lucide-react';
 
 export const KitchenDisplayPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasPermission, logout } = useAuth();
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const returnPortal = !hasPermission('orders.view_all') ? null
+    : user?.roles.includes('SUPER_ADMIN') ? { to: '/admin', label: 'Super Admin' }
+    : user?.roles.includes('ADMIN') ? { to: '/admin', label: 'Admin' }
+    : user?.roles.includes('STAFF') ? { to: '/staff/orders', label: 'Staff' }
+    : null;
+  const handleLogout = async () => {
+    setLoggingOut(true); setLogoutError('');
+    try { await logout(); navigate('/staff/login', { replace: true }); }
+    catch { setLogoutError('Could not sign out. Please try again.'); }
+    finally { setLoggingOut(false); }
+  };
   const { language } = useLanguage();
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -70,7 +87,7 @@ export const KitchenDisplayPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-stone-900 text-stone-100 p-4 sm:p-6 space-y-6">
       {/* Top KDS Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-800 pb-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-stone-800 pb-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shadow-sm">
             <ChefHat className="w-7 h-7" />
@@ -85,7 +102,14 @@ export const KitchenDisplayPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {returnPortal && <Link
+            to={returnPortal.to}
+            title={`Back to ${returnPortal.label}`}
+            aria-label={`Back to ${returnPortal.label}`}
+            className="flex items-center gap-2 rounded-lg border border-stone-700 bg-stone-800 hover:bg-stone-700 px-3 py-2 text-xs font-semibold uppercase text-stone-100"
+          ><ArrowLeft className="w-4 h-4" /><span>{returnPortal.label}</span></Link>}
+          <button type="button" disabled={loggingOut} onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-red-900 bg-red-950 text-red-200 text-sm font-semibold hover:bg-red-900 disabled:opacity-50"><LogOut className="w-4 h-4" />{loggingOut ? 'Signing out…' : 'Logout'}</button>
           <div className="px-3 py-1.5 rounded-lg bg-stone-800 text-stone-300 text-xs font-mono">
             Active Tickets: <span className="text-amber-400 font-bold">{orders.length}</span>
           </div>
@@ -109,6 +133,7 @@ export const KitchenDisplayPage: React.FC = () => {
         </div>
       </div>
 
+      {logoutError && <p role="alert" className="rounded-xl bg-red-950 p-3 text-red-200">{logoutError}</p>}
       {/* 3-Column Kanban Board */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
         {/* Column 1: New / Accepted */}

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { loadHomeMenu, saveCategoryToDatabase } from '../../services/restaurantDatabase';
+import { loadHomeMenu, saveCategoryToDatabase, deleteCategoryFromDatabase } from '../../services/restaurantDatabase';
 import { Category } from '../../types';
-import { Plus, Edit, FolderTree, X } from 'lucide-react';
+import { Plus, Edit, FolderTree, X, Trash2 } from 'lucide-react';
 
 export const AdminCategoriesPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const { language } = useLanguage();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -21,6 +21,8 @@ export const AdminCategoriesPage: React.FC = () => {
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
   const loadData = async () => {
     try {
       const data = await loadHomeMenu(true);
@@ -31,7 +33,7 @@ export const AdminCategoriesPage: React.FC = () => {
   useEffect(() => {
     void loadData();
     const timer = window.setInterval(() => void loadData(), 30000);
-    return () => window.clearInterval(timer);
+      return () => window.clearInterval(timer);
   }, []);
 
   const openAddModal = () => {
@@ -80,9 +82,23 @@ export const AdminCategoriesPage: React.FC = () => {
     finally { setSaving(false); }
   };
 
+  const handleDelete = async (category: Category) => {
+    if (!hasPermission('menu.delete') || deletingId) return;
+    if (!window.confirm(`Delete category "${category.name}"? This cannot be undone. Categories containing dishes or offers cannot be deleted.`)) return;
+    setDeletingId(category.id); setError(null); setNotice('');
+    try {
+      await deleteCategoryFromDatabase(category.id);
+      setCategories(previous => previous.filter(item => item.id !== category.id));
+      setNotice(`Category "${category.name}" deleted.`);
+    } catch (error: any) { setError(error.message || 'Unable to delete category.'); }
+    finally { setDeletingId(null); }
+  };
+
+
   return (
     <div className="p-6 sm:p-8 space-y-6 max-w-5xl mx-auto pb-28">
       {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
+      {notice && <p role="status" className="p-3 bg-green-50 text-green-800 rounded-xl">{notice}</p>}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="font-serif font-black text-3xl text-stone-900">
@@ -140,12 +156,14 @@ export const AdminCategoriesPage: React.FC = () => {
                 </td>
                 <td className="p-4 text-right">
                   <button
+                    disabled={!!deletingId}
                     onClick={() => openEditModal(cat)}
                     className="p-1.5 text-stone-600 hover:text-temple-700 hover:bg-stone-100 rounded-lg transition"
                     title="Edit Category"
                   >
                     <Edit className="w-4 h-4" />
                   </button>
+                  {hasPermission('menu.delete') && <button type="button" disabled={!!deletingId || saving} onClick={() => void handleDelete(cat)} title="Delete Category" aria-label={`Delete category ${cat.name}`} className="ml-1 p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>}
                 </td>
               </tr>
             ))}

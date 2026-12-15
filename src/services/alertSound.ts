@@ -1,7 +1,6 @@
 type Chime = 'received' | 'ready' | 'placed';
 let context: AudioContext | null = null;
 let enabled = false;
-let mutedByUser = false;
 const listeners = new Set<() => void>();
 export const subscribeAlertSound = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const isAlertSoundEnabled = () => enabled;
@@ -14,15 +13,25 @@ export async function enableAlertSound() {
   await context.resume();
   if (context.state !== 'running') throw new Error('Please tap Enable sound again to allow audio.');
   enabled = true;
-  mutedByUser = false;
   publish();
 }
-export function muteAlertSound() { enabled = false; mutedByUser = true; publish(); }
+// Browsers require a real user gesture. Unlock silently on normal app interaction.
+export function initializeDefaultAlertSound() {
+  const unlock = () => {
+    if (enabled && context?.state === 'running') return;
+    void enableAlertSound().catch(() => { /* Retry on the next user gesture. */ });
+  };
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, true);
+  return () => {
+    window.removeEventListener('pointerdown', unlock, true);
+    window.removeEventListener('keydown', unlock, true);
+  };
+}
 
 // Call directly from the checkout click so browser audio permission is unlocked
-// before the asynchronous database request. An explicit mute remains respected.
+// before the asynchronous database request.
 export function prepareOrderAlertSound(): Promise<boolean> {
-  if (mutedByUser) return Promise.resolve(false);
   return enableAlertSound().then(() => true, () => false);
 }
 export async function playAlertSound(kind: Chime): Promise<boolean> {

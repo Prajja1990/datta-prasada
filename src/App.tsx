@@ -1,3 +1,4 @@
+import { initializeDefaultAlertSound } from './services/alertSound';
 import { RestaurantOrderAlerts } from './components/common/OrderAlerts';
 import { AdminOffersPage } from './pages/admin/AdminOffersPage';
 import React from 'react';
@@ -48,6 +49,7 @@ const AdminIndexRedirect: React.FC = () => {
 };
 
 export function App() {
+  React.useEffect(() => initializeDefaultAlertSound(), []);
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>

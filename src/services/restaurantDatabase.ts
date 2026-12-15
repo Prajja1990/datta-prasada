@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { Order, Category, MenuItem } from '../types';
+import { Order, Category, MenuItem, AuditLog } from '../types';
 
 function requireDatabase() {
   if (!isSupabaseConfigured) throw new Error('Connect Supabase to load reports and restaurant settings.');
@@ -155,6 +155,17 @@ export async function saveCategoryToDatabase(category: Category, existing: boole
   const { error } = await query.select('id').single();
   if (error) throw error;
 }
+export async function deleteCategoryFromDatabase(id: string) {
+  requireDatabase();
+  const { count, error: lookupError } = await supabase.from('menu_items').select('id', { count: 'exact', head: true }).eq('category_id', id);
+  if (lookupError) throw lookupError;
+  if (count) throw new Error('This category contains dishes or offers. Move or delete them first, or hide the category instead.');
+  const { data, error } = await supabase.from('categories').delete().eq('id', id).select('id');
+  if (error?.code === '23503') throw new Error('This category is still in use. Move its dishes or offers before deleting it.');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Category could not be deleted. It may have already been removed, or you do not have permission.');
+}
+
 export async function saveMenuItemToDatabase(item: MenuItem, existing: boolean) {
   requireDatabase();
   const row = {
@@ -183,4 +194,27 @@ export async function setDatabaseItemAvailability(id: string, available: boolean
   const { error } = await supabase.from('menu_items').update({ available, updated_at: new Date().toISOString() })
     .eq('id', id).select('id').single();
   if (error) throw error;
+}
+
+export async function loadDatabaseAuditLogs(page = 0, entity = 'ALL', search = ''): Promise<{ logs: AuditLog[]; total: number }> {
+  requireDatabase();
+  const pageSize = 50;
+  let query = supabase.from('audit_logs').select('id,actor_id,actor_name,action,entity_type,entity_id,old_values,new_values,ip_address,created_at', { count: 'exact' });
+  if (entity !== 'ALL') query = query.eq('entity_type', entity);
+  // Keep PostgREST filter syntax separate from user-entered search text.
+  const term = search.replace(/[^\p{L}\p{N} @:_-]/gu, ' ').trim();
+  if (term) {
+    const pattern = term.replace(/_/g, '\\_');
+    const filters = [`action.ilike.%${pattern}%`, `actor_name.ilike.%${pattern}%`, `entity_type.ilike.%${pattern}%`];
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(term)) filters.push(`entity_id.eq.${term}`);
+    query = query.or(filters.join(','));
+  }
+  const { data, error, count } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
+  if (error) throw error;
+  return { total: count || 0, logs: (data || []).map((row: any) => ({
+    id: row.id, actorId: row.actor_id || undefined, actorName: row.actor_name || (row.actor_id ? 'Unknown user' : 'System'),
+    action: row.action, entityType: row.entity_type, entityId: row.entity_id || '',
+    oldValues: row.old_values || undefined, newValues: row.new_values || undefined,
+    ipAddress: row.ip_address || undefined, createdAt: row.created_at,
+  })) };
 }

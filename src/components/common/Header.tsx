@@ -33,6 +33,9 @@ export const Header: React.FC = () => {
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
+  const staffPortal = user?.roles.some(role => role === 'SUPER_ADMIN' || role === 'ADMIN')
+    ? '/admin'
+    : user?.roles.includes('KITCHEN_STAFF') ? '/kitchen' : '/staff/orders';
 
   useEffect(() => {
     if (location.pathname !== '/') return;
@@ -147,7 +150,7 @@ export const Header: React.FC = () => {
             {isAuthenticated ? (
               <div className="flex items-center gap-2 ml-3 pl-3 border-l border-stone-200">
                 <Link
-                  to={user?.roles.includes('KITCHEN_STAFF') ? '/kitchen' : '/staff/orders'}
+                  to={staffPortal}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold"
                 >
                   <ChefHat className="w-3.5 h-3.5 text-temple-700" />
@@ -239,6 +242,14 @@ export const Header: React.FC = () => {
           <div className="border-t border-stone-200 pt-3 mt-2 space-y-2">
             {isAuthenticated ? (
               <>
+                <Link
+                  to={staffPortal}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 p-3 rounded-xl text-temple-900 font-semibold bg-stone-50 hover:bg-stone-100"
+                >
+                  <ChefHat className="w-4 h-4" />
+                  <span>{user?.roles[0].replace('_', ' ')}</span>
+                </Link>
                 <button
                   onClick={() => {
                     setMobileMenuOpen(false);
@@ -339,19 +350,6 @@ export const Footer: React.FC = () => {
         {/* Bottom Credits */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-400 gap-4">
           <p>© {new Date().getFullYear()} {profile?.restaurant_name}. All Rights Reserved. ॥ ಶ್ರೀ ಗುರುದೇವ ದತ್ತ ॥</p>
-          <div className="flex items-center gap-4">
-            <Link to="/staff/login" className="hover:text-gold-400 transition">
-              Staff Portal
-            </Link>
-            <span>•</span>
-            <Link to="/kitchen" className="hover:text-gold-400 transition">
-              Kitchen KDS
-            </Link>
-            <span>•</span>
-            <Link to="/admin/dashboard" className="hover:text-gold-400 transition">
-              Admin Console
-            </Link>
-          </div>
         </div>
       </div>
     </footer>

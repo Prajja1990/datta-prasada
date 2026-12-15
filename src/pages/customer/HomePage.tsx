@@ -1,3 +1,4 @@
+import { HomeAnnouncement } from '../../components/common/HomeAnnouncement';
 import { orderServiceTimingLines } from '../../services/serviceSchedule';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -52,6 +53,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="space-y-12 pb-16">
+      {profile && <HomeAnnouncement content={profile.home_content} restaurantName={profile.restaurant_name} address={profile.address} />}
       {profileError && <p role="status" className="px-4 text-stone-600">{profileError}</p>}
       {menuError && <p role="alert" className="px-4 text-red-700">{menuError}</p>}
       {/* Hero Section */}

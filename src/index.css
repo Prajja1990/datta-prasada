@@ -101,3 +101,5 @@ img.restaurant-logo {
   border-radius: 0;
   display: block;
 }
+
+.home-announcement-dialog::backdrop { background: rgb(8 28 21 / 0.75); backdrop-filter: blur(5px); }
