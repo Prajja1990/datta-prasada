@@ -67,25 +67,28 @@ export const HomePage: React.FC = () => {
 
   const featuredItems = menuItems.filter(i => i.featured && i.available);
   const selectedId = profile?.home_content.special_menu_item_id;
-  const todaysSpecial = selectedId
+  const todaysSpecial = !profile ? undefined : selectedId
     ? menuItems.find(item => item.id === selectedId && item.available)
     : featuredItems[0] || menuItems.find(item => item.available);
+  const useThatteCopy = language === 'en' && /thatte idli with butter/i.test(todaysSpecial?.name ?? '');
+  const dishName = (useThatteCopy && copy('hero_dish_title')) || (language === 'kn' && todaysSpecial?.nameKn) || todaysSpecial?.name;
+  const dishDescription = (useThatteCopy && copy('hero_dish_description')) || (language === 'kn' && todaysSpecial?.descriptionKn) || todaysSpecial?.description;
 
   return (
-    <div className="space-y-12 pb-16">
+    <div className="space-y-6 sm:space-y-8 pb-6 sm:pb-8">
       {profile && <HomeAnnouncement content={profile.home_content} restaurantName={profile.restaurant_name} address={profile.address} />}
       {profileError && <p role="status" className="px-4 text-stone-600">{profileError}</p>}
       {menuError && <p role="alert" className="px-4 text-red-700">{menuError}</p>}
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-cream-100 via-ivory to-cream-50 pt-8 pb-16 sm:pb-24 border-b border-gold-200/50">
+      <section className="relative overflow-hidden bg-gradient-to-b from-cream-100 via-ivory to-cream-50 py-6 sm:py-8 border-b border-gold-200/50">
         {/* Subtle decorative background ring */}
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 rounded-full bg-gold-200/20 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-temple-500/10 blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-center">
             {/* Left Content */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div className={`space-y-4 text-center lg:text-left ${todaysSpecial ? "lg:col-span-7" : "lg:col-span-12"}`}>
               <div id="home-welcome-brand" className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
                 <div className="w-28 h-20 sm:w-36 sm:h-24 rounded-2xl bg-white overflow-hidden p-1 border-2 border-gold-400 shadow-traditional shrink-0">
                   <img
@@ -99,7 +102,7 @@ export const HomePage: React.FC = () => {
                     <Sparkles className="w-3.5 h-3.5 text-gold-600" />
                     <span>{copy('home_welcome')}</span>
                   </div>
-                  <div className="text-xs text-gold-700 font-bold mt-1 tracking-wider uppercase">
+                  <div className="text-xs text-gold-700 font-bold mt-5 tracking-wider uppercase">
                     {language === 'kn' ? profile?.tagline_kn : profile?.tagline}
                   </div>
                 </div>
@@ -114,7 +117,7 @@ export const HomePage: React.FC = () => {
               </p>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-1">
                 <Link
                   to="/menu"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-temple-700 to-temple-800 hover:from-temple-800 hover:to-temple-900 text-white font-semibold text-base shadow-traditional hover:shadow-gold transition-all duration-200 active:scale-95"
@@ -133,7 +136,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               {/* Key Trust Badges */}
-              <div className="grid grid-cols-3 gap-3 pt-6 border-t border-gold-200/60 max-w-lg mx-auto lg:mx-0">
+              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-gold-200/60 max-w-lg mx-auto lg:mx-0">
                 <div className="text-center lg:text-left">
                   <div className="text-temple-800 font-bold text-sm">{copy('badge_1_title')}</div>
                   <div className="text-stone-500 text-xs">{copy('badge_1_description')}</div>
@@ -149,13 +152,13 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Food Visual Card */}
+            {todaysSpecial && (
             <div className="lg:col-span-5 flex justify-center">
               <div className="relative w-full max-w-md">
                 <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white aspect-square group">
                   <img
-                    src={profile?.home_content.hero_image_url || undefined}
-                    alt={copy('hero_image_alt')}
+                    src={todaysSpecial.imageUrl || profile?.home_content.logo_url || '/logo.png'}
+                    alt={dishName}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
@@ -169,35 +172,28 @@ export const HomePage: React.FC = () => {
                   {/* Bottom Dish Information */}
                   <div className="absolute bottom-6 left-6 right-6 text-white space-y-1">
                     <div className="font-serif font-bold text-xl sm:text-2xl text-gold-300">
-                      {copy('hero_dish_title')}
+                      {dishName}
                     </div>
                     <div className="text-xs text-stone-200 line-clamp-2">
-                      {copy('hero_dish_description')}
+                      {dishDescription}
                     </div>
-                    <div className="pt-2 flex items-center justify-between">
-                      <span className="font-serif font-black text-xl text-white">{todaysSpecial ? `₹${todaysSpecial.price}` : ''}</span>
-                      <button
-                        disabled={!todaysSpecial}
-                        onClick={() => { if (todaysSpecial) addToCart(todaysSpecial); }}
-                        className="px-4 py-1.5 bg-gold-500 hover:bg-gold-600 text-temple-950 rounded-full font-bold text-xs flex items-center gap-1 shadow-sm transition active:scale-95"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>{copy('menu_addToCart')}</span>
-                      </button>
+                    <div className="pt-2 text-lg font-bold text-white">
+                      {language === 'kn' ? `₹${todaysSpecial.price} ರಿಂದ` : `Starts from ₹${todaysSpecial.price}`}
                     </div>
                   </div>
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
       </section>
 
       <HomeSpecials items={featuredItems} language={language} copy={copy} addToCart={addToCart} />
 
-      {/* Categories Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex items-end justify-between border-b border-gold-200/60 pb-4">
+      {categories.length > 0 && (
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <div className="flex items-end justify-between gap-3 border-b border-gold-200/60 pb-3">
           <div>
             <h2 className="font-serif font-bold text-2xl sm:text-3xl text-temple-900">
               {copy('home_categoriesTitle')}
@@ -215,14 +211,14 @@ export const HomePage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <div className="flex flex-wrap justify-center gap-3">
           {categories.map((cat) => (
             <Link
               key={cat.id}
               to={`/menu?category=${cat.id}`}
-              className="group p-5 bg-white rounded-2xl border border-stone-200 hover:border-gold-400 shadow-sm hover:shadow-traditional transition flex flex-col items-center text-center space-y-3"
+              className="group min-w-0 basis-[calc(50%_-_6px)] sm:basis-[calc(33.333%_-_8px)] lg:basis-[calc(25%_-_9px)] p-3 sm:p-4 bg-white rounded-2xl border border-stone-200 hover:border-gold-400 shadow-sm hover:shadow-traditional transition flex flex-col lg:flex-row items-center text-center lg:text-left gap-2 lg:gap-3"
             >
-              <div className="w-14 h-14 rounded-full bg-cream-100 flex items-center justify-center text-temple-700 group-hover:bg-gold-100 group-hover:scale-110 transition">
+              <div className="w-11 h-11 shrink-0 rounded-full bg-cream-100 flex items-center justify-center text-temple-700 group-hover:bg-gold-100 group-hover:scale-110 transition">
                 {React.createElement(categoryIcon(cat.name), { className: 'w-6 h-6 text-gold-600', 'aria-hidden': true })}
               </div>
               <div>
@@ -238,9 +234,10 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Featured Items Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex items-end justify-between border-b border-gold-200/60 pb-4">
+      )}
+      {featuredItems.length > 0 && (
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <div className="flex items-end justify-between gap-3 border-b border-gold-200/60 pb-3">
           <div>
             <h2 className="font-serif font-bold text-2xl sm:text-3xl text-temple-900">
               {copy('home_featuredTitle')}
@@ -299,11 +296,12 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
 
       {/* Sakleshpur Heritage Story */}
-      <section className="bg-gradient-to-r from-temple-900 via-temple-800 to-temple-900 text-cream-100 py-16 border-y-2 border-gold-600">
+      <section className="bg-gradient-to-r from-temple-900 via-temple-800 to-temple-900 text-cream-100 py-8 sm:py-10 border-y-2 border-gold-600">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400 text-gold-300 text-xs font-bold">
                 <Heart className="w-3.5 h-3.5 text-gold-400 fill-gold-400" />
@@ -321,25 +319,25 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-6 text-center space-y-2">
+              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-4 text-center space-y-1">
                 <div className="font-serif font-black text-3xl text-gold-400">{copy('stat_1_value')}</div>
                 <div className="text-xs text-stone-300 font-semibold uppercase tracking-wider">
                   {copy('stat_1_label')}
                 </div>
               </div>
-              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-6 text-center space-y-2">
+              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-4 text-center space-y-1">
                 <div className="font-serif font-black text-3xl text-gold-400">{copy('stat_2_value')}</div>
                 <div className="text-xs text-stone-300 font-semibold uppercase tracking-wider">
                   {copy('stat_2_label')}
                 </div>
               </div>
-              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-6 text-center space-y-2">
+              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-4 text-center space-y-1">
                 <div className="font-serif font-black text-3xl text-gold-400">{copy('stat_3_value')}</div>
                 <div className="text-xs text-stone-300 font-semibold uppercase tracking-wider">
                   {copy('stat_3_label')}
                 </div>
               </div>
-              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-6 text-center space-y-2">
+              <div className="bg-white/5 border border-gold-500/30 rounded-2xl p-4 text-center space-y-1">
                 <div className="font-serif font-black text-3xl text-gold-400">{copy('stat_4_value')}</div>
                 <div className="text-xs text-stone-300 font-semibold uppercase tracking-wider">
                   {copy('stat_4_label')}
@@ -352,8 +350,8 @@ export const HomePage: React.FC = () => {
 
       {/* Outlet Location & Timings */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-3xl border border-gold-300/80 shadow-traditional p-8 sm:p-12">
-          <div className="text-center max-w-2xl mx-auto space-y-3 mb-10">
+        <div className="bg-white rounded-3xl border border-gold-300/80 shadow-traditional p-4 sm:p-6">
+          <div className="text-center max-w-2xl mx-auto space-y-2 mb-5">
             <h2 className="font-serif font-bold text-2xl sm:text-3xl text-temple-900">
               {copy('home_locationTitle')}
             </h2>
@@ -362,8 +360,8 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="flex items-start gap-4 p-5 rounded-2xl bg-cream-50 border border-gold-200">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-cream-50 border border-gold-200">
               <div className="w-12 h-12 rounded-xl bg-gold-100 flex items-center justify-center shrink-0 text-gold-800">
                 <MapPin className="w-6 h-6" />
               </div>
@@ -375,7 +373,7 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-start gap-4 p-5 rounded-2xl bg-cream-50 border border-gold-200">
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-cream-50 border border-gold-200">
               <div className="w-12 h-12 rounded-xl bg-gold-100 flex items-center justify-center shrink-0 text-gold-800">
                 <Clock className="w-6 h-6" />
               </div>
@@ -387,7 +385,7 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-start gap-4 p-5 rounded-2xl bg-cream-50 border border-gold-200">
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-cream-50 border border-gold-200">
               <div className="w-12 h-12 rounded-xl bg-gold-100 flex items-center justify-center shrink-0 text-gold-800">
                 <Phone className="w-6 h-6" />
               </div>
@@ -400,7 +398,7 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
           {profile?.home_content.fssai_registration_number && (
-            <section aria-label="FSSAI registration" className="mt-8 border-t border-stone-200 pt-6">
+            <section aria-label="FSSAI registration" className="mt-5 border-t border-stone-200 pt-4">
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 text-center sm:text-left">
                 <img
                   src={profile.home_content.fssai_logo_url || '/fssai-logo.png'}

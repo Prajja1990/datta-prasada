@@ -51,8 +51,8 @@ export const AdminSettingsPage: React.FC = () => {
       setThermalWidth(settings.thermal_width);
     }).catch(e => { if (active) setError(e.message); })
       .finally(() => { if (active) setIsLoading(false); });
-    loadHomeMenu().then(result => {
-      if (active) setHomeMenuOptions(result.menuItems.map(item => ({ id: item.id, name: item.name })));
+    loadHomeMenu(true).then(result => {
+      if (active) setHomeMenuOptions(result.menuItems.filter(item => !item.offerType && item.available).map(item => ({ id: item.id, name: item.name })));
     }).catch(() => { /* Menu selection remains optional; settings loading reports its own errors. */ });
     return () => { active = false; };
   }, []);
@@ -313,7 +313,7 @@ export const AdminSettingsPage: React.FC = () => {
                     <span>{field.label}</span>
                     {field.key === 'special_menu_item_id' ? (
                       <select value={homeContent[field.key] || ''} onChange={e => setHomeContent(previous => ({ ...previous, [field.key]: e.target.value }))} className="w-full border border-stone-200 rounded-xl p-2 text-sm">
-                        <option value="">First available featured dish</option>
+                        <option value="">Automatic — first available special or dish</option>
                         {homeContent[field.key] && !homeMenuOptions.some(item => item.id === homeContent[field.key]) && <option value={homeContent[field.key]}>Currently selected dish (unavailable)</option>}
                         {homeMenuOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                       </select>

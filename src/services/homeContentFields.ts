@@ -204,30 +204,6 @@ export const homeContentFields = [
     "kind": "text"
   },
   {
-    "key": "hero_dish_title",
-    "label": "Hero dish title",
-    "group": "Home page",
-    "kind": "text"
-  },
-  {
-    "key": "hero_dish_title_kn",
-    "label": "Hero dish title (Kannada)",
-    "group": "Home page",
-    "kind": "text"
-  },
-  {
-    "key": "hero_dish_description",
-    "label": "Hero dish description",
-    "group": "Home page",
-    "kind": "text"
-  },
-  {
-    "key": "hero_dish_description_kn",
-    "label": "Hero dish description (Kannada)",
-    "group": "Home page",
-    "kind": "text"
-  },
-  {
     "key": "categories_description",
     "label": "Categories description",
     "group": "Home page",
@@ -486,26 +462,8 @@ export const homeContentFields = [
     "kind": "url"
   },
   {
-    "key": "hero_image_url",
-    "label": "Hero image URL",
-    "group": "Images",
-    "kind": "url"
-  },
-  {
-    "key": "hero_image_alt",
-    "label": "Hero image description",
-    "group": "Images",
-    "kind": "text"
-  },
-  {
-    "key": "hero_image_alt_kn",
-    "label": "Hero image description (Kannada)",
-    "group": "Images",
-    "kind": "text"
-  },
-  {
     "key": "special_menu_item_id",
-    "label": "Featured dish (menu item ID)",
+    "label": "Home page featured dish",
     "group": "Menu selection",
     "kind": "text"
   },

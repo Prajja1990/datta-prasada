@@ -18,7 +18,7 @@ import {
   User, 
   LogOut,
   Flame,
-  Key
+  Key, MapPin, Phone, Leaf
 } from 'lucide-react';
 
 export const Header: React.FC = () => {
@@ -299,13 +299,13 @@ export const Footer: React.FC = () => {
   const { t, language } = useLanguage();
 
   return (
-    <footer className="bg-gradient-to-b from-temple-900 to-[#05110d] text-cream-100 pt-16 pb-12 border-t-4 border-gold-600">
+    <footer className="bg-gradient-to-b from-temple-900 to-[#05110d] text-cream-100 pt-7 sm:pt-9 pb-5 border-t-2 border-gold-600">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-temple-800/80">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr] gap-6 lg:gap-10 pb-6 border-b border-temple-800/80">
           {/* Brand Info */}
-          <div className="space-y-4 md:col-span-2">
+          <div className="space-y-3 sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-white overflow-hidden p-0.5 border border-gold-400 shrink-0">
+              <div className="w-[78px] h-[52px] rounded-xl bg-white overflow-hidden p-0.5 border border-gold-400 shrink-0">
                 <img
                   src={profile?.home_content.logo_url || undefined}
                   alt={profile?.restaurant_name || 'Restaurant logo'}
@@ -320,35 +320,34 @@ export const Footer: React.FC = () => {
               {profile?.home_content[language === 'kn' ? 'home_ourStoryP1_kn' : 'home_ourStoryP1']}
             </p>
             <div className="flex items-center gap-2 text-gold-300 text-xs font-semibold">
-              <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping" />
+              <Leaf aria-hidden="true" className="size-4 shrink-0 text-green-400" />
               <span>100% Pure Vegetarian Traditional Tumkur Delicacies</span>
             </div>
           </div>
 
-          {/* Timings & Location */}
-          <div className="space-y-3">
-            <h4 className="font-serif font-bold text-gold-400 text-base uppercase tracking-wider">
-              Service Timings
+          <div className="space-y-2">
+            <h4 className="flex items-center gap-2 font-serif font-bold text-lg text-gold-400">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-400 text-temple-900"><Clock aria-hidden="true" size={21} strokeWidth={2.25} /></span>
+              {language === 'kn' ? 'ಸೇವಾ ಸಮಯ' : 'Service Timings'}
             </h4>
-            <div className="text-sm text-stone-300 space-y-1">
-              <p className="whitespace-pre-line">{orderServiceTimingLines(profile?.opening_hours)}</p>
-            </div>
+            <p className="pl-11 whitespace-pre-line text-sm leading-6 text-stone-200">{orderServiceTimingLines(profile?.opening_hours)}</p>
           </div>
 
-          {/* Outlet Contact */}
-          <div className="space-y-3">
-            <h4 className="font-serif font-bold text-gold-400 text-base uppercase tracking-wider">
-              {profile?.restaurant_name}
+          <div className="space-y-2">
+            <h4 className="flex items-center gap-2 font-serif font-bold text-lg text-gold-400">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-400 text-temple-900"><MapPin aria-hidden="true" size={21} strokeWidth={2.25} /></span>
+              {language === 'kn' ? 'ನಮ್ಮ ವಿಳಾಸ' : 'Visit Us'}
             </h4>
-            <div className="text-sm text-stone-300 space-y-1">
-              <p>{profile?.address}</p>
-              <p className="pt-2 text-gold-300 font-medium">{profile?.phone}</p>
-            </div>
+            <p className="pl-11 text-sm leading-6 text-stone-200">{profile?.address}</p>
+            {profile?.phone && (
+              <a href={`tel:${profile.phone.replace(/[^+0-9]/g, '')}`} className="ml-11 inline-flex items-center gap-2 py-1 text-sm font-semibold text-gold-300 hover:underline">
+                <Phone aria-hidden="true" className="size-5" />{profile.phone}
+              </a>
+            )}
           </div>
         </div>
-
         {/* Bottom Credits */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-400 gap-4">
+        <div className="pt-4 text-center text-xs leading-5 text-stone-300">
           <p>© {new Date().getFullYear()} {profile?.restaurant_name}. All Rights Reserved. ॥ ಶ್ರೀ ಗುರುದೇವ ದತ್ತ ॥</p>
         </div>
       </div>

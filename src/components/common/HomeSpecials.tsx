@@ -49,9 +49,9 @@ export function HomeSpecials({ items, language, copy, addToCart }: {
         <div ref={rail} onScroll={event => {
           const element = event.currentTarget;
           if (element.clientWidth && items.length) setActiveIndex(Math.round(element.scrollLeft / element.clientWidth) % items.length);
-        }} className="flex overflow-x-auto rounded-[14px]" style={{ scrollbarWidth: 'none', touchAction: 'pan-y' }}>
+        }} className="flex overflow-x-auto rounded-t-xl bg-cream-50" style={{ scrollbarWidth: 'none', touchAction: 'pan-y' }}>
           {(items.length > 1 ? [...items, ...items] : items).map((item, index) => <div key={`${item.id}-${index}`} aria-hidden={index >= items.length ? true : undefined} className="w-full min-w-full shrink-0" role="group" aria-label={language === 'kn' ? item.nameKn || item.name : item.name}>
-            <div className="bg-cream-50 rounded-[14px] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="h-full px-6 pt-6 pb-2 sm:px-8 sm:pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 shadow-md border-2 border-gold-400">
                   <img
