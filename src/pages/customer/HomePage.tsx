@@ -1,3 +1,4 @@
+import { HomeSpecials } from '../../components/common/HomeSpecials';
 import { HomeAnnouncement } from '../../components/common/HomeAnnouncement';
 import { orderServiceTimingLines } from '../../services/serviceSchedule';
 import React, { useState, useEffect } from 'react';
@@ -17,9 +18,28 @@ import {
   Check, 
   ShieldCheck, 
   Utensils, 
+  CircleDot,
+  CookingPot,
+  Leaf,
+  Soup,
+  CakeSlice,
+  GlassWater,
+  Salad,
   Coffee,
   Heart
 } from 'lucide-react';
+
+function categoryIcon(name: string) {
+  const category = name.toLowerCase();
+  if (category.includes('kaayi') || category.includes('kayi')) return Leaf;
+  if (category.includes('idli')) return CircleDot;
+  if (category.includes('vade') || category.includes('vada')) return CookingPot;
+  if (category.includes('rice')) return Soup;
+  if (category.includes('dessert') || category.includes('sweet')) return CakeSlice;
+  if (category.includes('drink') || category.includes('beverage')) return GlassWater;
+  if (category.includes('salad')) return Salad;
+  return Utensils;
+}
 
 export const HomePage: React.FC = () => {
   const { language } = useLanguage();
@@ -173,51 +193,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Today's Special Banner */}
-      {todaysSpecial && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-gradient-to-r from-amber-500 via-gold-500 to-amber-600 rounded-2xl p-1 shadow-gold">
-            <div className="bg-cream-50 rounded-[14px] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 shadow-md border-2 border-gold-400">
-                  <img
-                    src={todaysSpecial.imageUrl}
-                    alt={todaysSpecial.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div>
-                  <div className="inline-block px-2.5 py-0.5 rounded-full bg-gold-100 text-gold-900 text-[10px] font-black uppercase tracking-wider mb-1">
-                    {copy('home_todaysSpecial')}
-                  </div>
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-stone-900">
-                    {language === 'kn' ? todaysSpecial.nameKn : todaysSpecial.name}
-                  </h3>
-                  <p className="text-stone-600 text-sm max-w-lg mt-0.5 line-clamp-1">
-                    {language === 'kn' ? todaysSpecial.descriptionKn : todaysSpecial.description}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4 shrink-0 w-full md:w-auto justify-between md:justify-end">
-                <div className="text-right">
-                  <span className="text-xs text-stone-500 block">{copy('special_price_label')}</span>
-                  <span className="font-serif font-black text-2xl text-temple-800">
-                    ₹{todaysSpecial.price}
-                  </span>
-                </div>
-                <button
-                  onClick={() => addToCart(todaysSpecial)}
-                  className="px-6 py-3 bg-temple-700 hover:bg-temple-800 text-white rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm transition active:scale-95"
-                >
-                  <Plus className="w-4 h-4 text-gold-400" />
-                  <span>{copy('menu_addToCart')}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      <HomeSpecials items={featuredItems} language={language} copy={copy} addToCart={addToCart} />
 
       {/* Categories Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -247,7 +223,7 @@ export const HomePage: React.FC = () => {
               className="group p-5 bg-white rounded-2xl border border-stone-200 hover:border-gold-400 shadow-sm hover:shadow-traditional transition flex flex-col items-center text-center space-y-3"
             >
               <div className="w-14 h-14 rounded-full bg-cream-100 flex items-center justify-center text-temple-700 group-hover:bg-gold-100 group-hover:scale-110 transition">
-                <Utensils className="w-6 h-6 text-gold-600" />
+                {React.createElement(categoryIcon(cat.name), { className: 'w-6 h-6 text-gold-600', 'aria-hidden': true })}
               </div>
               <div>
                 <h4 className="font-serif font-bold text-stone-900 group-hover:text-temple-800 text-base">
@@ -450,3 +426,4 @@ export const HomePage: React.FC = () => {
     </div>
   );
 };
+
