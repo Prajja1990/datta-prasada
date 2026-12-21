@@ -1,3 +1,4 @@
+import { useOrderRefresh } from '../../services/useOrderRefresh';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
 import { OrderFeedback } from '../../components/common/OrderFeedback';
@@ -32,8 +33,7 @@ export const OrderConfirmationPage: React.FC = () => {
     if (!orderId) return;
     let active = true;
     let loading = false;
-    let celebrated = false;
-    let finished = false;
+    let loaded = false;
     setOrder(null);
     const load = async () => {
       if (loading) return;
@@ -42,21 +42,21 @@ export const OrderConfirmationPage: React.FC = () => {
         const found = await store.getDatabaseOrderByTrackingToken(orderId);
         if (!active || !found) return;
         setOrder(found);
-        finished = found.orderStatus === 'COMPLETED' || found.orderStatus === 'CANCELLED';
-        if (!celebrated) {
-          celebrated = true;
-          try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ['#D97706', '#1B4332', '#FBBF24', '#CCA86E'] }); } catch { /* Animation is optional. */ }
-        }
+        loaded = true;
+        window.clearInterval(timer);
+        try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ['#D97706', '#1B4332', '#FBBF24', '#CCA86E'] }); } catch { /* Animation is optional. */ }
       } catch (error) { console.error('Order confirmation lookup failed:', error); }
       finally { loading = false; }
     };
-    const refresh = () => { void load(); };
+    const refresh = () => { if (!loaded) void load(); };
+    const timer = window.setInterval(refresh, 15000);
     refresh();
-    const timer = window.setInterval(() => { if (!finished) refresh(); }, 15000);
     const unsubscribe = store.subscribe(refresh);
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(timer); unsubscribe(); window.removeEventListener('focus', refresh); };
   }, [orderId]);
+
+  useOrderRefresh(order, setOrder);
 
   if (!order) {
     return (

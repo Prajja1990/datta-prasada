@@ -13,7 +13,7 @@ export function OverallCustomerRating({ language }: { language: string }) {
       } catch { /* Ratings are optional; menu ordering stays available. */ }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 60000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 300000);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
   if (!summary) return null;

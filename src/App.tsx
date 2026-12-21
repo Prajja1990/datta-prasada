@@ -1,7 +1,6 @@
+import React from 'react';
 import { initializeDefaultAlertSound } from './services/alertSound';
 import { RestaurantOrderAlerts } from './components/common/OrderAlerts';
-import { AdminOffersPage } from './pages/admin/AdminOffersPage';
-import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LanguageProvider } from './context/LanguageContext';
@@ -17,26 +16,26 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { HomePage } from './pages/customer/HomePage';
 import { MenuPage } from './pages/customer/MenuPage';
 import { CartPage } from './pages/customer/CartPage';
-import { CheckoutPage } from './pages/customer/CheckoutPage';
-import { OrderConfirmationPage } from './pages/customer/OrderConfirmationPage';
 import { TrackOrderPage } from './pages/customer/TrackOrderPage';
 
-// Staff & Kitchen Pages
-import { StaffLoginPage } from './pages/staff/StaffLoginPage';
-import { StaffOrdersPage } from './pages/staff/StaffOrdersPage';
-import { KitchenDisplayPage } from './pages/kitchen/KitchenDisplayPage';
-
-// Admin Pages
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminMenuPage } from './pages/admin/AdminMenuPage';
-import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
-import { AdminReportsPage } from './pages/admin/AdminReportsPage';
-import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
-import { AdminUsersPage } from './pages/admin/AdminUsersPage';
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
-import { AdminRetentionPage } from './pages/admin/AdminRetentionPage';
-import { AdminPermissionsPage } from './pages/admin/AdminPermissionsPage';
 import { useAuth } from './context/AuthContext';
+
+// Load staff, admin and checkout screens only when visited.
+const AdminOffersPage = React.lazy(() => import('./pages/admin/AdminOffersPage').then(module => ({ default: module.AdminOffersPage })));
+const CheckoutPage = React.lazy(() => import('./pages/customer/CheckoutPage').then(module => ({ default: module.CheckoutPage })));
+const OrderConfirmationPage = React.lazy(() => import('./pages/customer/OrderConfirmationPage').then(module => ({ default: module.OrderConfirmationPage })));
+const StaffLoginPage = React.lazy(() => import('./pages/staff/StaffLoginPage').then(module => ({ default: module.StaffLoginPage })));
+const StaffOrdersPage = React.lazy(() => import('./pages/staff/StaffOrdersPage').then(module => ({ default: module.StaffOrdersPage })));
+const KitchenDisplayPage = React.lazy(() => import('./pages/kitchen/KitchenDisplayPage').then(module => ({ default: module.KitchenDisplayPage })));
+const AdminDashboardPage = React.lazy(() => import('./pages/admin/AdminDashboardPage').then(module => ({ default: module.AdminDashboardPage })));
+const AdminMenuPage = React.lazy(() => import('./pages/admin/AdminMenuPage').then(module => ({ default: module.AdminMenuPage })));
+const AdminCategoriesPage = React.lazy(() => import('./pages/admin/AdminCategoriesPage').then(module => ({ default: module.AdminCategoriesPage })));
+const AdminReportsPage = React.lazy(() => import('./pages/admin/AdminReportsPage').then(module => ({ default: module.AdminReportsPage })));
+const AdminAuditLogsPage = React.lazy(() => import('./pages/admin/AdminAuditLogsPage').then(module => ({ default: module.AdminAuditLogsPage })));
+const AdminUsersPage = React.lazy(() => import('./pages/admin/AdminUsersPage').then(module => ({ default: module.AdminUsersPage })));
+const AdminSettingsPage = React.lazy(() => import('./pages/admin/AdminSettingsPage').then(module => ({ default: module.AdminSettingsPage })));
+const AdminRetentionPage = React.lazy(() => import('./pages/admin/AdminRetentionPage').then(module => ({ default: module.AdminRetentionPage })));
+const AdminPermissionsPage = React.lazy(() => import('./pages/admin/AdminPermissionsPage').then(module => ({ default: module.AdminPermissionsPage })));
 
 const queryClient = new QueryClient();
 
@@ -58,6 +57,7 @@ export function App() {
           <CartProvider>
             <BrowserRouter>
               <RestaurantOrderAlerts />
+              <React.Suspense fallback={<p role="status" className="p-6">Loading…</p>}>
               <Routes>
                 {/* Customer Storefront Routes */}
                 <Route element={<CustomerLayout />}>
@@ -186,6 +186,7 @@ export function App() {
                 {/* Fallback route */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </React.Suspense>
             </BrowserRouter>
           </CartProvider>
         </AuthProvider>

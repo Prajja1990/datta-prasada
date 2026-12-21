@@ -1,3 +1,5 @@
+import { CapacityPanel } from '../../components/admin/CapacityPanel';
+import { useAuth } from '../../context/AuthContext';
 import React, { useState, useEffect } from 'react';
 import { loadReportOrders } from '../../services/restaurantDatabase';
 import { Order } from '../../types';
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
+  const { hasRole } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -82,6 +85,7 @@ export const AdminDashboardPage: React.FC = () => {
         </button>
       </div>
 
+      {hasRole('SUPER_ADMIN') && <CapacityPanel />}
       {/* Main KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Total Orders */}

@@ -16,6 +16,9 @@ async function readProfile() {
   const { data, error } = await supabase.rpc('get_public_restaurant_profile');
   if (error) throw error;
   if (!data?.home_content) throw new Error('Restaurant details have not been configured.');
+  if (/^(?:https:\/\/guru\.dattaprasada\.shop)?\/logo\.png(?:\?.*)?$/.test(data.home_content.logo_url)) {
+    data.home_content.logo_url = '/logo.webp';
+  }
   return data as PublicRestaurantProfile;
 }
 

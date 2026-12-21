@@ -32,7 +32,7 @@ export const AdminCategoriesPage: React.FC = () => {
   };
   useEffect(() => {
     void loadData();
-    const timer = window.setInterval(() => void loadData(), 30000);
+    const timer = window.setInterval(() => { if (!document.hidden) void loadData(); }, 30000);
       return () => window.clearInterval(timer);
   }, []);
 

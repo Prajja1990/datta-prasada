@@ -49,6 +49,17 @@ export function RestaurantOrderAlerts() {
     let active = true;
     let loading = false;
     const seen = new Set<string>();
+    const receive = (pendingOrders: ReceivedOrder[]) => {
+      const fresh = pendingOrders.filter(order => !seen.has(order.id));
+      pendingOrders.forEach(order => seen.add(order.id));
+      const pending = new Set(pendingOrders.map(order => order.id));
+      setReceived(previous => [...fresh, ...previous.filter(order => pending.has(order.id))]);
+    };
+    if (['/kitchen', '/admin/orders', '/staff/orders'].includes(pathname.replace(/\/$/, ''))) {
+      const onFeed = (event: Event) => receive((event as CustomEvent<ReceivedOrder[]>).detail);
+      window.addEventListener('restaurant:placed', onFeed);
+      return () => window.removeEventListener('restaurant:placed', onFeed);
+    }
     const load = async () => {
       if (loading) return;
       loading = true;
@@ -56,10 +67,7 @@ export function RestaurantOrderAlerts() {
         const { data, error } = await supabase.from('orders').select('id,token_number').eq('order_status', 'PLACED').order('created_at', { ascending: false }).limit(100);
         if (!active || error || !data) return;
         const pendingOrders = data as ReceivedOrder[];
-        const fresh = pendingOrders.filter(order => !seen.has(order.id));
-        pendingOrders.forEach(order => seen.add(order.id));
-        const pending = new Set(pendingOrders.map(order => order.id));
-        setReceived(previous => [...fresh, ...previous.filter(order => pending.has(order.id))]);
+        receive(pendingOrders);
       } finally { loading = false; }
     };
     const refresh = () => { void load().catch(() => { /* Next poll retries; order screens keep their own error state. */ }); };
@@ -68,7 +76,7 @@ export function RestaurantOrderAlerts() {
     const timer = window.setInterval(refresh, 5000);
     window.addEventListener('focus', refresh);
     return () => { active = false; unsubscribe(); window.clearInterval(timer); window.removeEventListener('focus', refresh); };
-  }, [canReceive, user?.id]);
+  }, [canReceive, user?.id, pathname]);
   useEffect(() => {
     if (!canReceive) { soundedOrders.current.clear(); return; }
     const fresh = received.filter(order => !soundedOrders.current.has(order.id));

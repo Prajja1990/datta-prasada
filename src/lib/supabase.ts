@@ -1,3 +1,4 @@
+import { measuredFetch } from './apiMetrics';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
@@ -12,5 +13,5 @@ export const isSupabaseConfigured = Boolean(
 
 // Create real client if keys exist, else lightweight placeholder
 export const supabase = isSupabaseConfigured 
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: measuredFetch } })
   : (null as any);

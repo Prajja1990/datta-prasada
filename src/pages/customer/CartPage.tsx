@@ -190,7 +190,7 @@ export const CartPage: React.FC = () => {
           <div className="bg-cream-100/70 p-3.5 rounded-xl border border-gold-200/70 text-xs text-stone-600 space-y-1">
             <div className="font-bold text-temple-900 flex items-center gap-1.5">
               <ChefHat className="w-3.5 h-3.5 text-gold-700" />
-              <span>Sakleshpur Fresh Preparation</span>
+              <span>Fresh Preparation</span>
             </div>
             <p>Every dish is made fresh to order. An instant daily token will be assigned at checkout.</p>
           </div>

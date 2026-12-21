@@ -8,7 +8,7 @@ type Preview = {
 };
 
 export function AdminRetentionPage() {
-  const cutoff = new Date(Date.now() + 330 * 60000 - 30 * 86400000);
+  const cutoff = new Date(Date.now() + 330 * 60000 - 60 * 86400000);
   cutoff.setUTCDate(1);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
   const max = cutoff.toISOString().slice(0, 7);
@@ -44,7 +44,7 @@ export function AdminRetentionPage() {
   return <div className="max-w-4xl mx-auto space-y-5 text-stone-800">
     <header>
       <h1 className="font-serif text-3xl font-bold flex gap-3 items-center"><Archive /> Backup &amp; Retention</h1>
-      <p className="mt-2 text-sm text-stone-600">Super Admin only · India time · Keep at least 30 days online</p>
+      <p className="mt-2 text-sm text-stone-600">Super Admin only · India time · Keep at least 60 days online</p>
     </header>
     <section className="bg-white border rounded-2xl p-5 space-y-4">
       <p>Review one full month of completed, paid orders. This includes test orders. Pending, cancelled and refunded orders stay online.</p>

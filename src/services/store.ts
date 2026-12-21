@@ -622,11 +622,12 @@ class StoreService {
     return order;
   }
 
-  public async getDatabaseOrders(since?: string, activeOnly = false): Promise<Order[]> {
+  public async getDatabaseOrders(since?: string, activeOnly = false, today?: string): Promise<Order[]> {
     if (!isSupabaseConfigured || !supabase) return this.getOrders();
     let query = supabase.from('orders').select('*, order_items(*)');
     if (since) query = query.gt('updated_at', since);
     else if (activeOnly) query = query.in('order_status', ['PLACED', 'ACCEPTED', 'PREPARING', 'READY']);
+    else if (today) query = query.or('created_at.gte.' + today + 'T00:00:00+05:30,order_status.in.(PLACED,ACCEPTED,PREPARING,READY)');
     const { data, error } = await query.order('created_at', { ascending: false });
     if (error) throw new Error(`Could not load orders: ${error.message}`);
     return (data || []).map((row: any) => mapDatabaseOrder(row));
@@ -650,9 +651,12 @@ class StoreService {
     }
     const byTrackingToken = await this.queryDatabaseOrderByTrackingToken(reference);
     if (byTrackingToken) return byTrackingToken;
-    const staffOrders = await this.getDatabaseOrders();
     const clean = reference.trim().toUpperCase();
-    return staffOrders.find((order) => order.tokenNumber.toUpperCase() === clean || order.id.toUpperCase() === clean);
+    const column = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(clean) ? 'id' : 'token_number';
+    const { data, error } = await supabase.from('orders').select('*, order_items(*)')
+      .eq(column, clean).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return data ? mapDatabaseOrder(data) : undefined;
   }
 
   private async queryDatabaseOrderByTrackingToken(token: string): Promise<Order | undefined> {

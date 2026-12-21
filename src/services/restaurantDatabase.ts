@@ -1,3 +1,4 @@
+import menuWebp from './menuWebp.json';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Order, Category, MenuItem, AuditLog } from '../types';
 import menuPhotos from './menuPhotos.json';
@@ -120,7 +121,9 @@ async function readMenu(includeHidden: boolean): Promise<{ categories: Category[
   const readAll = async (table: string, column: string) => {
     const rows: any[] = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await supabase.from(table).select('*').order(column).order(table === 'menu_items' ? 'name' : table === 'menu_offer_components' ? 'menu_item_id' : 'id').order(table === 'menu_offer_components' ? 'menu_item_id' : 'id').range(offset, offset + 499);
+      const query = supabase.from(table).select('*').order(column);
+      if (table === 'menu_items') query.order('name');
+      const { data, error } = await query.order(table === 'menu_offer_components' ? 'menu_item_id' : 'id').range(offset, offset + 499);
       if (error) throw error;
       rows.push(...(data || []));
       if (!data || data.length < 500) return rows;
@@ -134,7 +137,9 @@ async function readMenu(includeHidden: boolean): Promise<{ categories: Category[
   if (!includeHidden) {
     const photos: Record<string, string> = menuPhotos;
     for (const item of menuItems) {
-      if (Object.hasOwn(photos, item.image_url)) item.image_url = photos[item.image_url];
+      const original = Object.hasOwn(photos, item.image_url) ? photos[item.image_url] : item.image_url;
+      const path = original?.replace(/^https:\/\/guru\.dattaprasada\.shop\//, '/');
+      item.image_url = Object.hasOwn(menuWebp, path) ? menuWebp[path as keyof typeof menuWebp] : original;
     }
   }
   const catalogIds = new Set<string>(catalogResult.data || []);

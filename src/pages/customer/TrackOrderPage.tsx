@@ -1,3 +1,4 @@
+import { useOrderRefresh } from '../../services/useOrderRefresh';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
 import { OrderFeedback } from '../../components/common/OrderFeedback';
@@ -62,17 +63,7 @@ export const TrackOrderPage: React.FC = () => {
     }
   }, [token]);
 
-  // Real-time listener for status changes
-  useEffect(() => {
-    if (!order?.trackingToken || order.orderStatus === 'COMPLETED' || order.orderStatus === 'CANCELLED') return;
-    const timer = window.setInterval(() => {
-      void store.getDatabaseOrderByTrackingToken(order.trackingToken).then((freshOrder) => {
-        if (!freshOrder) return;
-        setOrder(freshOrder);
-      }).catch((error) => console.error('Order tracking refresh failed:', error));
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [order?.trackingToken, order?.orderStatus]);
+  useOrderRefresh(order, setOrder);
 
   useEffect(() => {
     const unsub = store.subscribe((eventType, payload) => {

@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "photos:sync": "node --env-file-if-exists=.env scripts/sync-menu-photos.mjs",
+    "photos:sync": "node --env-file-if-exists=.env scripts/sync-menu-photos.mjs && node scripts/optimize-menu.mjs",
     "build:pages": "npm run build && node --env-file-if-exists=.env scripts/check-pages.mjs",
     "export:store-csv": "node scripts/generate-store-csvs.mjs",
     "postinstall": "node scripts/patch-rollup.js",
     "lint": "oxlint",
+    "test:capacity": "node --test tests/free-plan.test.mjs tests/polling-budget.test.mjs scripts/backup/retention.test.mjs scripts/backup/backup.test.mjs tests/razorpay-webhook.test.mjs",
     "preview": "vite preview"
   },
   "overrides": {
@@ -42,6 +43,7 @@
     "autoprefixer": "^10.6.2",
     "oxlint": "^1.90.0",
     "postcss": "^8.5.32",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.19",
     "ts-node": "^10.9.2",
     "typescript": "~7.0.2",

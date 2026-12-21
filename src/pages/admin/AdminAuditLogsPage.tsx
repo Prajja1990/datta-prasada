@@ -44,7 +44,7 @@ export const AdminAuditLogsPage: React.FC = () => {
     };
     const refresh = () => { void load(); };
     refresh();
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 30000);
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [page, selectedEntity, debouncedSearch, refreshKey]);
