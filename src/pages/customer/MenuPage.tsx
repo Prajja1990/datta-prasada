@@ -86,9 +86,27 @@ export const MenuPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
+    <>
+    {loading && (
+      <div role="status" className="max-w-7xl mx-auto min-h-screen px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <p className="font-semibold text-temple-900">{language === 'kn' ? 'ಮೆನು ಲೋಡ್ ಆಗುತ್ತಿದೆ…' : 'Loading menu…'}</p>
+        <div aria-hidden="true" className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[0, 1, 2, 3, 4, 5].map(key => (
+            <div key={key} className="h-44 rounded-2xl border border-stone-100 bg-white p-5 flex gap-4">
+              <div className="flex-1 space-y-4">
+                <div className="h-4 w-3/4 rounded bg-stone-100" />
+                <div className="h-3 rounded bg-stone-100" />
+                <div className="h-3 w-1/2 rounded bg-stone-100" />
+              </div>
+              <div className="h-24 w-28 rounded-xl bg-stone-100" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+    {/* Keep the rating request parallel while waiting for the offer row. */}
+    <div hidden={loading} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
       {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
-      {loading && <p role="status">Loading menu…</p>}
       <OfferCards menuItems={menuItems} />
       {/* Header & Search */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-gold-200/60 pb-6">
@@ -225,5 +243,6 @@ export const MenuPage: React.FC = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
