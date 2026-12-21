@@ -1,3 +1,5 @@
+import { TestOrderNotice } from '../../components/common/TestOrderNotice';
+import { createOrderFeed } from '../../services/liveOrders';
 import { Link, useNavigate } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -45,10 +47,11 @@ export const KitchenDisplayPage: React.FC = () => {
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
+  const [readOrders] = useState(() => createOrderFeed(true));
   const loadOrders = async () => {
     // Only display active kitchen orders (ACCEPTED, PREPARING, READY, and PLACED)
     try {
-      const all = await store.getDatabaseOrders();
+      const all = await readOrders();
       setOrders(all.filter(o => ['PLACED', 'ACCEPTED', 'PREPARING', 'READY'].includes(o.orderStatus)));
     } catch (error) {
       console.error('Kitchen orders load failed:', error);
@@ -161,7 +164,7 @@ export const KitchenDisplayPage: React.FC = () => {
                 >
                   <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                     <span className="font-mono font-black text-3xl text-amber-400 tracking-tight">
-                      {order.tokenNumber}
+                      {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                     </span>
                     <div className="text-right">
                       <span className="text-xs font-bold px-2 py-0.5 rounded bg-stone-700 text-stone-300 block">
@@ -240,7 +243,7 @@ export const KitchenDisplayPage: React.FC = () => {
                 >
                   <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                     <span className="font-mono font-black text-3xl text-blue-400 tracking-tight">
-                      {order.tokenNumber}
+                      {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                     </span>
                     <div className="text-right">
                       <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-900/60 text-blue-200 block">
@@ -316,7 +319,7 @@ export const KitchenDisplayPage: React.FC = () => {
               >
                 <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                   <span className="font-mono font-black text-3xl text-emerald-400 tracking-tight">
-                    {order.tokenNumber}
+                    {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                   </span>
                   <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-900/60 text-emerald-300 uppercase">
                     Ready

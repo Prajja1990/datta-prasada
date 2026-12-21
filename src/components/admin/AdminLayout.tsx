@@ -9,6 +9,7 @@ import {
   FolderTree, 
   BarChart3, 
   ShieldAlert, 
+  Archive,
   Users, 
   Settings, 
   LogOut, 
@@ -82,6 +83,10 @@ export const AdminLayout: React.FC = () => {
       permission: 'settings.manage',
     },
   ];
+
+  if (user?.roles.includes('SUPER_ADMIN')) {
+    navItems.push({ to: '/admin/retention', label: 'Backup & Retention', icon: Archive, permission: '' });
+  }
 
   const handleLogout = async () => {
     await logout();

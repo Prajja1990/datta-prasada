@@ -30,7 +30,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   useEffect(() => {
     void loadData();
-    const timer = window.setInterval(() => void loadData(), 15000);
+    const timer = window.setInterval(() => { if (!document.hidden) void loadData(); }, 300000);
     return () => { window.clearInterval(timer); };
   }, []);
 

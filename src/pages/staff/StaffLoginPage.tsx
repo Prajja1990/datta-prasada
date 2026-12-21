@@ -114,7 +114,7 @@ export const StaffLoginPage: React.FC = () => {
           </div>
         )}
 
-        {!isSupabaseConfigured && <>{/* 1-Click Fast Role Picker for local demo mode */}
+        {import.meta.env.DEV && !isSupabaseConfigured && <>{/* 1-Click Fast Role Picker for local demo mode */}
         <div className="bg-white rounded-3xl border border-gold-200 shadow-traditional p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-stone-100 pb-3">
             <span className="text-xs font-bold text-stone-700 uppercase tracking-wider">
@@ -240,7 +240,7 @@ export const StaffLoginPage: React.FC = () => {
             </button>
           </form>
 
-          {!isSupabaseConfigured && <>{/* Reference demo credentials */}
+          {import.meta.env.DEV && !isSupabaseConfigured && <>{/* Reference demo credentials */}
           <div className="pt-3 border-t border-stone-100 text-[11px] text-stone-500 space-y-1.5">
             <div className="font-bold text-stone-700 flex items-center gap-1">
               <Key className="w-3 h-3 text-gold-600" />

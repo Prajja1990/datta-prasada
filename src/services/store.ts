@@ -622,9 +622,12 @@ class StoreService {
     return order;
   }
 
-  public async getDatabaseOrders(): Promise<Order[]> {
+  public async getDatabaseOrders(since?: string, activeOnly = false): Promise<Order[]> {
     if (!isSupabaseConfigured || !supabase) return this.getOrders();
-    const { data, error } = await supabase.from('orders').select('*, order_items(*)').order('created_at', { ascending: false });
+    let query = supabase.from('orders').select('*, order_items(*)');
+    if (since) query = query.gt('updated_at', since);
+    else if (activeOnly) query = query.in('order_status', ['PLACED', 'ACCEPTED', 'PREPARING', 'READY']);
+    const { data, error } = await query.order('created_at', { ascending: false });
     if (error) throw new Error(`Could not load orders: ${error.message}`);
     return (data || []).map((row: any) => mapDatabaseOrder(row));
   }

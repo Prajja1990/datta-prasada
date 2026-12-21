@@ -34,6 +34,7 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { AdminRetentionPage } from './pages/admin/AdminRetentionPage';
 import { AdminPermissionsPage } from './pages/admin/AdminPermissionsPage';
 import { useAuth } from './context/AuthContext';
 
@@ -167,6 +168,10 @@ export function App() {
                         <AdminPermissionsPage />
                       </ProtectedRoute>
                     }
+                  />
+                  <Route
+                    path="retention"
+                    element={<ProtectedRoute role="SUPER_ADMIN"><AdminRetentionPage /></ProtectedRoute>}
                   />
                   <Route
                     path="settings"

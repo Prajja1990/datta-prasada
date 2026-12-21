@@ -12,6 +12,22 @@ interface PublicRestaurantProfile {
   opening_hours: string;
 }
 
+async function readProfile() {
+  const { data, error } = await supabase.rpc('get_public_restaurant_profile');
+  if (error) throw error;
+  if (!data?.home_content) throw new Error('Restaurant details have not been configured.');
+  return data as PublicRestaurantProfile;
+}
+
+let shared: { until: number; request: Promise<PublicRestaurantProfile> } | undefined;
+function sharedProfile() {
+  if (shared && Date.now() < shared.until) return shared.request;
+  const request = readProfile();
+  shared = { until: Date.now() + 25000, request };
+  request.catch(() => { if (shared?.request === request) shared = undefined; });
+  return request;
+}
+
 // No local storage or seeded restaurant fallback. Refresh on return to the page
 // and periodically so settings saved in another tab reach the storefront.
 export function usePublicRestaurantProfile(enabled = true) {
@@ -23,16 +39,14 @@ export function usePublicRestaurantProfile(enabled = true) {
     const load = async () => {
       try {
         if (!isSupabaseConfigured) throw new Error('Restaurant details are unavailable.');
-        const { data, error } = await supabase.rpc('get_public_restaurant_profile');
-        if (error) throw error;
-        if (!data || !data.home_content) throw new Error('Restaurant details have not been configured.');
+        const data = await sharedProfile();
         if (active) { setProfile(data); setError(null); }
       } catch {
         if (active) { setProfile(null); setError('Restaurant details are temporarily unavailable.'); }
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 30000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 120000);
     const onFocus = () => { void load(); };
     window.addEventListener('focus', onFocus);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', onFocus); };

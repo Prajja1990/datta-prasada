@@ -1,3 +1,4 @@
+import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
 import React, { useRef } from 'react';
 import { Order } from '../../types';
@@ -82,7 +83,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
             {/* Token Badge */}
             <div className="text-center bg-stone-100 py-2 border border-black rounded my-2">
               <div className="text-[10px] font-bold uppercase tracking-wider">TOKEN NUMBER</div>
-              <div className="text-2xl font-black tracking-tight">{order.tokenNumber}</div>
+              <div className="text-2xl font-black tracking-tight">{order.tokenNumber}<TestOrderNotice token={order.tokenNumber} /></div>
               <div className="text-[10px] font-bold uppercase">
                 {order.orderType === 'DINE_IN' ? `DINE-IN (Table: ${order.tableNumber || 'Self'})` : 'TAKEAWAY / PARCEL'}
               </div>
@@ -154,7 +155,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
                 </div>
                 <div className="flex justify-between text-[10px] pt-1">
                   <span>Payment Mode:</span>
-                  <span className="font-bold">{order.paymentMethod} ({order.paymentStatus})</span>
+                  <span className="font-bold">{order.tokenNumber.startsWith('TEST-') ? 'Simulated' : order.paymentMethod} ({order.paymentStatus})</span>
                 </div>
               </div>
             )}

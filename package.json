@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "photos:sync": "node --env-file-if-exists=.env scripts/sync-menu-photos.mjs",
+    "build:pages": "npm run build && node --env-file-if-exists=.env scripts/check-pages.mjs",
     "export:store-csv": "node scripts/generate-store-csvs.mjs",
     "postinstall": "node scripts/patch-rollup.js",
     "lint": "oxlint",
@@ -22,6 +24,7 @@
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.72.0",
+    "razorpay": "^2.9.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",

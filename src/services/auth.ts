@@ -137,7 +137,7 @@ export const DEMO_USERS: Record<UserRoleType, UserProfile> = {
 };
 
 // Default persistent user accounts including initial credentials
-export const INITIAL_USER_ACCOUNTS: UserAccount[] = [
+export const INITIAL_USER_ACCOUNTS: UserAccount[] = import.meta.env.DEV ? [
   {
     ...DEMO_USERS.SUPER_ADMIN,
     password: 'SuperAdmin@123',
@@ -163,7 +163,7 @@ export const INITIAL_USER_ACCOUNTS: UserAccount[] = [
     password: 'Customer@123',
     updatedAt: new Date().toISOString(),
   },
-];
+] : [];
 
 export const hasPermission = (user: UserProfile | null, permission: PermissionKey): boolean => {
   if (!user || !user.isActive) return false;

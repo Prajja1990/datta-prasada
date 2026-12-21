@@ -15,7 +15,7 @@ export function OfferCards({ menuItems }: { menuItems: MenuItem[] }) {
   if (!combos.length && !addons.length) return null;
   return <section aria-label="Combo packs and add-on offers" className="space-y-4 min-w-0">
     <div className="flex items-center justify-between gap-3">
-      <h2 className="font-serif text-2xl font-bold text-temple-900">Combo Packs &amp; Add-ons</h2>
+      <h2 className="font-serif text-2xl font-bold text-temple-900">Combo Packs</h2>
       <div className="flex gap-2 shrink-0">
         <button type="button" aria-label="Scroll combo packs left" aria-controls="customer-offer-row" onClick={() => scroll(-1)} className="p-2 rounded-full border border-gold-300 bg-white text-temple-900 hover:bg-amber-50"><ChevronLeft className="w-5 h-5" /></button>
         <button type="button" aria-label="Scroll combo packs right" aria-controls="customer-offer-row" onClick={() => scroll(1)} className="p-2 rounded-full border border-gold-300 bg-white text-temple-900 hover:bg-amber-50"><ChevronRight className="w-5 h-5" /></button>

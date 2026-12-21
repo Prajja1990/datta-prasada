@@ -5,7 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCart } from '../../context/CartContext';
 import { store } from '../../services/store';
-import { paymentService } from '../../services/payment';
+import { payOnline, keyId, pendingKey } from '../../services/payment';
 import { OrderType, PaymentMethod } from '../../types';
 import { 
   User, 
@@ -89,51 +89,47 @@ export const CheckoutPage: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      // 1. Process Payment
-      await paymentService.initiatePayment({
-        orderAmount: totalAmount,
+      if (paymentMethod === 'UPI' || sessionStorage.getItem(pendingKey)) {
+        const result = await payOnline(Math.round(totalAmount * 100), {
+          name: customerName.trim(), mobile: customerMobile.trim(), type: orderType, tableNumber,
+          notes: orderNotes || '', items: items.map(i => ({ menu_item_id: i.menuItem.id, quantity: i.quantity })),
+        });
+        if (result.test && !result.tracking_token) {
+          setIsSubmitting(false);
+          window.alert('This earlier test payment has no saved order. Start a new test checkout to get a token.');
+          return;
+        }
+        void soundReady.then(ready => { if (ready) void playAlertSound('placed'); });
+        clearCart();
+        navigate('/order/' + result.tracking_token);
+        return;
+      }
+      const orderItems = items.map(i => ({
+        menuItemId: i.menuItem.id,
+        name: i.menuItem.name,
+        nameKn: i.menuItem.nameKn,
+        quantity: i.quantity,
+        unitPrice: i.menuItem.price,
+        totalPrice: i.menuItem.price * i.quantity,
+      }));
+
+      const createdOrder = await store.createOrder({
         customerName,
         customerMobile,
+        orderType,
+        tableNumber: orderType === 'DINE_IN' ? tableNumber : undefined,
         paymentMethod,
-        onSuccess: async (payResult) => {
-          try {
-          // 2. Atomically create order with sequential token (DP-001, DP-002...)
-          const orderItems = items.map(i => ({
-            menuItemId: i.menuItem.id,
-            name: i.menuItem.name,
-            nameKn: i.menuItem.nameKn,
-            quantity: i.quantity,
-            unitPrice: i.menuItem.price,
-            totalPrice: i.menuItem.price * i.quantity,
-          }));
-
-          const createdOrder = await store.createOrder({
-            customerName,
-            customerMobile,
-            orderType,
-            tableNumber: orderType === 'DINE_IN' ? tableNumber : undefined,
-            paymentMethod,
-            paymentStatus: payResult.paymentStatus,
-            notes: orderNotes,
-            items: orderItems,
-          });
-
-          // Sound only follows a successfully saved order, never a failed submission.
-          // Do not hold up confirmation if the browser pauses audio playback.
-          void soundReady.then(ready => { if (ready) void playAlertSound('placed'); });
-          // 3. Clear cart and navigate to confirmation screen
-          clearCart();
-          navigate(`/order/${createdOrder.trackingToken}`);
-          } catch (orderError: any) {
-            setIsSubmitting(false);
-            setErrorMessage(orderError.message || 'Payment completed, but the order could not be saved. Please contact the restaurant before retrying.');
-          }
-        },
-        onFailure: (err) => {
-          setIsSubmitting(false);
-          setErrorMessage(err);
-        },
+        paymentStatus: 'PENDING',
+        notes: orderNotes,
+        items: orderItems,
       });
+
+      // Sound only follows a successfully saved order, never a failed submission.
+      // Do not hold up confirmation if the browser pauses audio playback.
+      void soundReady.then(ready => { if (ready) void playAlertSound('placed'); });
+      // 3. Clear cart and navigate to confirmation screen
+      clearCart();
+      navigate(`/order/${createdOrder.trackingToken}`);
     } catch (err: any) {
       setIsSubmitting(false);
       setErrorMessage(err.message || 'Failed to place order. Please try again.');
@@ -310,7 +306,7 @@ export const CheckoutPage: React.FC = () => {
                 <input
                   type="radio"
                   name="paymentMethod"
-                  disabled
+                  disabled={!keyId || isSubmitting}
                   checked={paymentMethod === 'UPI'}
                   onChange={() => setPaymentMethod('UPI')}
                   className="mt-1 text-temple-700 focus:ring-temple-700"
@@ -318,12 +314,12 @@ export const CheckoutPage: React.FC = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-gold-600" />
-                    <span className="font-bold text-sm text-stone-900">{t.checkout.upi}</span>
+                    <span className="font-bold text-sm text-stone-900">{keyId?.startsWith('rzp_test_') ? 'Card or UPI' : t.checkout.upi}</span>
                     <span className="text-[10px] bg-green-100 text-green-800 font-bold px-2 py-0.5 rounded-full">
-                      Unavailable
+                      {keyId ? (keyId.startsWith('rzp_test_') ? 'Test mode' : 'Razorpay') : 'Unavailable'}
                     </span>
                   </div>
-                  <p className="text-xs text-stone-500 mt-0.5">Online payments are temporarily unavailable. Please pay cash at the counter.</p>
+                  <p className="text-xs text-stone-500 mt-0.5">{keyId?.startsWith('rzp_test_') ? 'Select UPI in Razorpay and use success@razorpay if prompted for a test ID, or choose Cards.' : keyId ? 'Pay securely with UPI through Razorpay.' : 'Please pay at the counter.'}</p>
                 </div>
               </label>
 
@@ -408,7 +404,7 @@ export const CheckoutPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <span>{t.checkout.placeOrder}</span>
+                <span>{sessionStorage.getItem(pendingKey) ? 'Retry verification' : paymentMethod === 'UPI' ? 'Pay ₹' + totalAmount.toFixed(2) : t.checkout.placeOrder}</span>
                 <ArrowRight className="w-5 h-5 text-gold-400" />
               </>
             )}

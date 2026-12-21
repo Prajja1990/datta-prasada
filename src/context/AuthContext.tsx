@@ -50,8 +50,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      const cached = sessionSecurity.validateSession();
-      if (cached.valid) setUser(cached.user || null);
+      if (import.meta.env.DEV) {
+        const cached = sessionSecurity.validateSession();
+        if (cached.valid) setUser(cached.user || null);
+      }
       setIsLoading(false);
       return;
     }
@@ -99,7 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginAs: AuthContextType['loginAs'] = async (role) => {
-    if (isSupabaseConfigured) {
+    if (import.meta.env.PROD || isSupabaseConfigured) {
       setSecurityNotice('Demo role switching is disabled for a connected database. Sign in with your assigned account.');
       return;
     }

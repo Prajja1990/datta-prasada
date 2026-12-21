@@ -19,6 +19,7 @@ export const AdminReportsPage: React.FC = () => {
   const [endDate, setEndDate] = useState(today);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [monthly, setMonthly] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -39,14 +40,25 @@ export const AdminReportsPage: React.FC = () => {
     setLoading(true);
     setReport(null);
     void load();
-    const timer = window.setInterval(() => void load(), 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    window.addEventListener('focus', load);
+    return () => { active = false; window.removeEventListener('focus', load); };
   }, [dateRange, startDate, endDate]);
 
   const {
     totalRevenue = 0, totalOrdersCount = 0, paidOrdersCount = 0,
-    aov = 0, cashTotal = 0, upiTotal = 0, itemSales = [], orders: filteredOrders = [], dailySales = [],
+    aov = 0, cashTotal = 0, upiTotal = 0, itemSales = [], orders: filteredOrders = [], dailySales = [], monthlySales = [],
   } = report || {};
+  const periods = monthly ? monthlySales : dailySales;
+  const exportSummary = () => {
+    const csv = [[monthly ? 'Month' : 'Date', 'Orders', 'Paid Orders', 'Revenue', 'Cash', 'UPI'],
+      ...periods.map(p => [p.date, p.orders, p.paid_orders, p.revenue, p.cash, p.upi])]
+      .map(row => row.join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    link.download = 'DattaPrasada_' + (monthly ? 'Monthly' : 'Daily') + '_Sales.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
 
   // CSV Export
   const exportCSV = () => {
@@ -114,7 +126,7 @@ export const AdminReportsPage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-temple-700 hover:bg-temple-800 text-white font-bold text-xs shadow-sm transition active:scale-95"
           >
             <Download className="w-4 h-4 text-gold-400" />
-            <span>Export CSV</span>
+            <span>Live orders CSV</span>
           </button>
         </div>
       </div>
@@ -174,11 +186,19 @@ export const AdminReportsPage: React.FC = () => {
       </div>
 
       <section className="bg-white rounded-2xl border border-stone-200 p-6 overflow-x-auto">
-        <h3 className="font-serif font-bold text-lg mb-4">Date-wise Sales (IST)</h3>
-        {dailySales.length === 0 ? <p className="text-sm text-stone-500">No sales recorded for these dates.</p> : (
+        <div className="flex items-center flex-wrap gap-3 mb-2">
+          <h3 className="font-serif font-bold text-lg mr-auto">Sales by {monthly ? 'month' : 'date'} (IST)</h3>
+          {[false,true].map(value => <button key={String(value)} aria-pressed={monthly === value}
+            onClick={() => setMonthly(value)} className={`rounded-lg text-sm px-3 py-2 ${monthly === value ? 'bg-temple-800 text-white' : 'bg-stone-100'}`}>
+            {value ? 'Monthly' : 'Daily'}
+          </button>)}
+          <button className="text-sm font-semibold underline disabled:opacity-50" onClick={exportSummary} disabled={loading || !periods.length}>Summary CSV</button>
+        </div>
+        <p className="mb-4 text-sm text-stone-600">Includes archived sales within the selected dates. The live orders CSV contains only individual orders still online.</p>
+        {periods.length === 0 ? <p className="text-sm text-stone-500">No sales recorded for these dates.</p> : (
           <table className="w-full text-left text-sm">
-            <thead><tr>{['Date', 'Orders', 'Paid Orders', 'Revenue', 'Cash', 'UPI'].map(label => <th key={label} className="p-3 border-b">{label}</th>)}</tr></thead>
-            <tbody>{dailySales.map(day => (
+            <thead><tr>{[monthly ? 'Month' : 'Date', 'Orders', 'Paid Orders', 'Revenue', 'Cash', 'UPI'].map(label => <th key={label} className="p-3 border-b">{label}</th>)}</tr></thead>
+            <tbody>{periods.map(day => (
               <tr key={day.date}>
                 <td className="p-3">{day.date}</td><td className="p-3">{day.orders}</td><td className="p-3">{day.paid_orders}</td>
                 <td className="p-3">₹{Number(day.revenue).toFixed(2)}</td><td className="p-3">₹{Number(day.cash).toFixed(2)}</td><td className="p-3">₹{Number(day.upi).toFixed(2)}</td>

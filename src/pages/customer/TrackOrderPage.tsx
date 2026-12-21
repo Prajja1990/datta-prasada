@@ -1,3 +1,4 @@
+import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
 import { OrderFeedback } from '../../components/common/OrderFeedback';
 import React, { useState, useEffect } from 'react';
@@ -63,15 +64,15 @@ export const TrackOrderPage: React.FC = () => {
 
   // Real-time listener for status changes
   useEffect(() => {
-    if (!order?.trackingToken) return;
+    if (!order?.trackingToken || order.orderStatus === 'COMPLETED' || order.orderStatus === 'CANCELLED') return;
     const timer = window.setInterval(() => {
       void store.getDatabaseOrderByTrackingToken(order.trackingToken).then((freshOrder) => {
         if (!freshOrder) return;
         setOrder(freshOrder);
       }).catch((error) => console.error('Order tracking refresh failed:', error));
-    }, 5000);
+    }, 15000);
     return () => window.clearInterval(timer);
-  }, [order?.trackingToken]);
+  }, [order?.trackingToken, order?.orderStatus]);
 
   useEffect(() => {
     const unsub = store.subscribe((eventType, payload) => {
@@ -180,7 +181,7 @@ export const TrackOrderPage: React.FC = () => {
                   TOKEN NUMBER
                 </div>
                 <div className="font-serif font-black text-4xl sm:text-5xl text-temple-900 tracking-tight">
-                  {order.tokenNumber}
+                  {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                 </div>
               </div>
 
@@ -270,7 +271,7 @@ export const TrackOrderPage: React.FC = () => {
             {/* Footer Actions */}
             <div className="border-t border-stone-100 pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-xs text-stone-500">
-                Total: <span className="font-bold text-stone-900 text-sm">₹{order.totalAmount.toFixed(2)}</span> ({order.paymentMethod} • {order.paymentStatus})
+                Total: <span className="font-bold text-stone-900 text-sm">₹{order.totalAmount.toFixed(2)}</span> ({order.tokenNumber.startsWith('TEST-') ? 'Simulated' : order.paymentMethod} • {order.paymentStatus})
               </div>
               <button
                 onClick={() => setShowPrintModal(true)}

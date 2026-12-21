@@ -1,3 +1,5 @@
+import { TestOrderNotice } from '../../components/common/TestOrderNotice';
+import { createOrderFeed } from '../../services/liveOrders';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -34,8 +36,9 @@ export const StaffOrdersPage: React.FC = () => {
   const [activePrintOrder, setActivePrintOrder] = useState<Order | null>(null);
   const [printMode, setPrintMode] = useState<'RECEIPT' | 'KOT'>('RECEIPT');
 
+  const [readOrders] = useState(() => createOrderFeed(false));
   const loadOrders = async () => {
-    try { setOrders(await store.getDatabaseOrders()); }
+    try { setOrders(await readOrders()); }
     catch (error) { console.error('Staff orders load failed:', error); }
   };
 
@@ -164,7 +167,7 @@ export const StaffOrdersPage: React.FC = () => {
                 <div className="p-4 bg-cream-50/70 border-b border-stone-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="font-serif font-black text-2xl text-temple-900">
-                      {order.tokenNumber}
+                      {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-700">
                       {order.orderType === 'DINE_IN' ? `Table ${order.tableNumber || 'Self'}` : 'Takeaway'}
@@ -224,7 +227,7 @@ export const StaffOrdersPage: React.FC = () => {
                       ) : (
                         <Banknote className="w-3.5 h-3.5 text-amber-600" />
                       )}
-                      <span className="font-bold">{order.paymentMethod}</span>
+                      <span className="font-bold">{order.tokenNumber.startsWith('TEST-') ? 'Simulated' : order.paymentMethod}</span>
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                           order.paymentStatus === 'PAID'

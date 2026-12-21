@@ -1,3 +1,4 @@
+import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
 import { OrderFeedback } from '../../components/common/OrderFeedback';
 import React, { useEffect, useState } from 'react';
@@ -32,6 +33,7 @@ export const OrderConfirmationPage: React.FC = () => {
     let active = true;
     let loading = false;
     let celebrated = false;
+    let finished = false;
     setOrder(null);
     const load = async () => {
       if (loading) return;
@@ -40,6 +42,7 @@ export const OrderConfirmationPage: React.FC = () => {
         const found = await store.getDatabaseOrderByTrackingToken(orderId);
         if (!active || !found) return;
         setOrder(found);
+        finished = found.orderStatus === 'COMPLETED' || found.orderStatus === 'CANCELLED';
         if (!celebrated) {
           celebrated = true;
           try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ['#D97706', '#1B4332', '#FBBF24', '#CCA86E'] }); } catch { /* Animation is optional. */ }
@@ -49,7 +52,7 @@ export const OrderConfirmationPage: React.FC = () => {
     };
     const refresh = () => { void load(); };
     refresh();
-    const timer = window.setInterval(refresh, 5000);
+    const timer = window.setInterval(() => { if (!finished) refresh(); }, 15000);
     const unsubscribe = store.subscribe(refresh);
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(timer); unsubscribe(); window.removeEventListener('focus', refresh); };
@@ -93,7 +96,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
           {/* Huge Token Display */}
           <div className="font-serif font-black text-5xl sm:text-6xl text-temple-900 tracking-tight">
-            {order.tokenNumber}
+            {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
           </div>
 
           <div className="text-xs font-semibold text-stone-600 uppercase tracking-wide">
@@ -173,7 +176,7 @@ export const OrderConfirmationPage: React.FC = () => {
         </div>
 
         <div className="pt-2 text-xs text-stone-500 flex justify-between border-t border-stone-100">
-          <span>Payment: {order.paymentMethod}</span>
+          <span>Payment: {order.tokenNumber.startsWith('TEST-') ? 'Simulated' : order.paymentMethod}</span>
           <span className="font-bold text-temple-800">{order.paymentStatus}</span>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Order, Category, MenuItem, AuditLog } from '../types';
+import menuPhotos from './menuPhotos.json';
 
 function requireDatabase() {
   if (!isSupabaseConfigured) throw new Error('Connect Supabase to load reports and restaurant settings.');
@@ -56,11 +57,13 @@ function mapDatabaseOrder(row: any, items = row.order_items || row.items || []):
 
 export async function loadReportOrders(): Promise<Order[]> {
   requireDatabase();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
   const orders: Order[] = [];
   // Explicit pagination avoids the Supabase default 1,000-row response limit.
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase.from('orders')
-      .select('*, order_items(*)').order('created_at', { ascending: false })
+      .select('*, order_items(*)').gte('created_at', today + 'T00:00:00+05:30')
+      .not('token_number', 'like', 'TEST-%').order('created_at', { ascending: false })
       .order('id').range(offset, offset + 499);
     if (error) throw error;
     orders.push(...(data || []).map((row: any) => mapDatabaseOrder(row)));
@@ -83,6 +86,7 @@ export async function saveRestaurantSettings(settings: OperationalSettings) {
 
 export type SalesReportRange = 'TODAY' | 'WEEK' | 'MONTH' | 'ALL' | 'CUSTOM';
 export interface SalesReport {
+  monthlySales: SalesReport['dailySales'];
   dailySales: { date: string; orders: number; paid_orders: number; revenue: number; cash: number; upi: number }[];
   totalRevenue: number;
   totalOrdersCount: number;
@@ -100,7 +104,18 @@ export async function loadSalesReport(range: SalesReportRange, startDate?: strin
   return { ...data, orders: (data.orders || []).map((row: any) => mapDatabaseOrder(row)) };
 }
 
-export async function loadHomeMenu(includeHidden = false): Promise<{ categories: Category[]; menuItems: MenuItem[] }> {
+// Share a short-lived public response across home/menu navigation. Admin reads always bypass it.
+let publicMenu: { until: number; request: ReturnType<typeof readMenu> } | undefined;
+export function loadHomeMenu(includeHidden = false) {
+  if (includeHidden) return readMenu(true);
+  if (publicMenu && Date.now() < publicMenu.until) return publicMenu.request;
+  const request = readMenu(false);
+  publicMenu = { until: Date.now() + 25000, request };
+  request.catch(() => { if (publicMenu?.request === request) publicMenu = undefined; });
+  return request;
+}
+
+async function readMenu(includeHidden: boolean): Promise<{ categories: Category[]; menuItems: MenuItem[] }> {
   requireDatabase();
   const readAll = async (table: string, column: string) => {
     const rows: any[] = [];
@@ -116,6 +131,12 @@ export async function loadHomeMenu(includeHidden = false): Promise<{ categories:
     includeHidden ? Promise.resolve({ data: null, error: null }) : supabase.rpc('get_current_menu_catalog'),
   ]);
   if (catalogResult.error) throw catalogResult.error;
+  if (!includeHidden) {
+    const photos: Record<string, string> = menuPhotos;
+    for (const item of menuItems) {
+      if (Object.hasOwn(photos, item.image_url)) item.image_url = photos[item.image_url];
+    }
+  }
   const catalogIds = new Set<string>(catalogResult.data || []);
   const ordinaryAvailable = (id: string) => menuItems.some(item => item.id === id && item.available && categories.some(category => category.id === item.category_id && category.active));
   const offerAvailable = (item: any) => !item.offer_type || (

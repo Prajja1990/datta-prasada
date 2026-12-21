@@ -61,7 +61,7 @@ export const HomePage: React.FC = () => {
     const onFocus = () => void load();
     window.addEventListener('focus', onFocus);
     void load();
-    const timer = window.setInterval(() => void load(), 30000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 120000);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
   }, []);
 

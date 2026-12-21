@@ -47,7 +47,7 @@ export const MenuPage: React.FC = () => {
     const onFocus = () => void loadData();
     window.addEventListener('focus', onFocus);
     void loadData();
-    const timer = window.setInterval(() => void loadData(), 30000);
+    const timer = window.setInterval(() => { if (!document.hidden) void loadData(); }, 120000);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', onFocus); };
   }, []);
 
