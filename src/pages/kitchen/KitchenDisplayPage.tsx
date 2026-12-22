@@ -146,13 +146,12 @@ export const KitchenDisplayPage: React.FC = () => {
                 <div className="flex flex-wrap gap-2 items-center text-xs font-bold">
                   <span>{order.paymentMethod}</span>
                   <span className={paid ? 'text-emerald-800' : 'text-amber-800'}>{order.paymentStatus}</span>
-                  {order.orderStatus === 'ACCEPTED' && paid && <span className="text-sky-800">ACCEPTED</span>}
                   <strong className="ml-auto text-lg">₹{order.totalAmount.toFixed(2)}</strong>
                 </div>
                 <div className="flex items-center gap-2">
                   <button className="p-3 rounded-xl bg-white ring-1 ring-stone-200 shadow-sm" title="Print kitchen ticket" aria-label={'Print kitchen ticket ' + order.tokenNumber} onClick={() => setActiveKOTOrder(order)}><Printer size={20}/></button>
                   {next ? <button disabled={saving || offline} onClick={() => advance(order)}
-                    className={'flex-1 flex justify-center items-center gap-2 rounded-xl font-bold text-sm min-h-12 text-stone-950 disabled:opacity-50 ' + (next === 'PAID' ? 'bg-amber-400' : next === 'ACCEPTED' ? 'bg-temple-800 text-white' : next === 'PREPARING' ? 'bg-sky-300' : 'bg-emerald-400')}>
+                    className={'flex-1 flex justify-center items-center gap-2 rounded-xl font-bold text-sm min-h-12 text-stone-950 disabled:opacity-50 ' + (next === 'PAID' ? 'bg-amber-400' : next === 'PREPARING' ? 'bg-sky-300' : 'bg-emerald-400')}>
                     {next === 'PAID' ? <Banknote size={19}/> : <ArrowRight size={18}/>}{saving ? 'Updating…' : label}
                   </button> : <p className="flex-1 text-center text-sm text-stone-600">{label}</p>}
                 </div>

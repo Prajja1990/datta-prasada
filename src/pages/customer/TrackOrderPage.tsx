@@ -24,7 +24,6 @@ import {
 
 const ORDER_STEPS: { status: OrderStatus; labelEn: string; labelKn: string }[] = [
   { status: 'PLACED', labelEn: 'Order Placed', labelKn: 'ಆರ್ಡರ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ' },
-  { status: 'ACCEPTED', labelEn: 'Accepted', labelKn: 'ದೃಢಪಡಿಸಲಾಗಿದೆ' },
   { status: 'PREPARING', labelEn: 'In Kitchen', labelKn: 'ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ' },
   { status: 'READY', labelEn: 'Ready for Pickup', labelKn: 'ತಿಂಡಿ ಸಿದ್ಧವಾಗಿದೆ' },
   { status: 'COMPLETED', labelEn: 'Completed', labelKn: 'ಪೂರ್ಣಗೊಂಡಿದೆ' },
@@ -120,12 +119,10 @@ export const TrackOrderPage: React.FC = () => {
     return unsub;
   }, [order]);
 
-  const steps = order?.paymentMethod === 'CASH' && order.orderStatus !== 'ACCEPTED'
-    ? ORDER_STEPS.filter(step => step.status !== 'ACCEPTED') : ORDER_STEPS;
   // Determine current active step index
   const getCurrentStepIndex = (status: OrderStatus) => {
     if (status === 'CANCELLED') return -1;
-    return steps.findIndex(s => s.status === status);
+    return ORDER_STEPS.findIndex(s => s.status === (status === 'ACCEPTED' ? 'PLACED' : status));
   };
 
   const currentStepIdx = order ? getCurrentStepIndex(order.orderStatus) : -1;
@@ -276,14 +273,14 @@ export const TrackOrderPage: React.FC = () => {
                     <div
                       className="h-full bg-temple-600 transition-all duration-700"
                       style={{
-                        width: `${Math.max(0, (currentStepIdx / (steps.length - 1)) * 100)}%`,
+                        width: `${Math.max(0, (currentStepIdx / (ORDER_STEPS.length - 1)) * 100)}%`,
                       }}
                     />
                   </div>
 
                   {/* Steps */}
                   <div className="flex justify-between items-start relative z-10">
-                    {steps.map((step, idx) => {
+                    {ORDER_STEPS.map((step, idx) => {
                       const isPast = idx < currentStepIdx;
                       const isCurrent = idx === currentStepIdx;
 

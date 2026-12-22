@@ -11,7 +11,6 @@ import {
   Search, 
   Filter, 
   Printer, 
-  Check, 
   Clock, 
   Utensils, 
   Package, 
@@ -54,7 +53,7 @@ export const StaffOrdersPage: React.FC = () => {
 
   // Filter orders
   const filteredOrders = orders.filter(o => {
-    const matchesFilter = selectedFilter === 'ALL' || o.orderStatus === selectedFilter;
+    const matchesFilter = selectedFilter === 'ALL' || (o.orderStatus === 'ACCEPTED' ? 'PLACED' : o.orderStatus) === selectedFilter;
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch = !q || (
       o.tokenNumber.toLowerCase().includes(q) ||
@@ -128,7 +127,6 @@ export const StaffOrdersPage: React.FC = () => {
           {[
             { id: 'ALL', label: 'All Orders' },
             { id: 'PLACED', label: 'New' },
-            { id: 'ACCEPTED', label: 'Accepted' },
             { id: 'PREPARING', label: 'Preparing' },
             { id: 'READY', label: 'Ready' },
             { id: 'COMPLETED', label: 'Completed' },
@@ -179,14 +177,14 @@ export const StaffOrdersPage: React.FC = () => {
                         ? 'bg-green-100 text-green-800 animate-pulse'
                         : order.orderStatus === 'PREPARING'
                         ? 'bg-blue-100 text-blue-800'
-                        : order.orderStatus === 'PLACED'
+                        : ['PLACED', 'ACCEPTED'].includes(order.orderStatus)
                         ? 'bg-amber-100 text-amber-800'
                         : order.orderStatus === 'COMPLETED'
                         ? 'bg-stone-100 text-stone-600'
                         : 'bg-red-100 text-red-800'
                     }`}
                   >
-                    {order.orderStatus}
+                    {order.orderStatus === 'ACCEPTED' ? 'PLACED' : order.orderStatus}
                   </span>
                 </div>
 
@@ -282,17 +280,7 @@ export const StaffOrdersPage: React.FC = () => {
 
                   {/* Status Advancer Buttons */}
                   <div className="flex items-center gap-1.5">
-                    {order.orderStatus === 'PLACED' && order.paymentMethod !== 'CASH' && order.paymentStatus === 'PAID' && hasPermission('orders.accept') && (
-                      <button
-                        onClick={() => handleStatusChange(order.id, 'ACCEPTED')}
-                        className="px-3 py-1.5 bg-temple-700 hover:bg-temple-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Accept</span>
-                      </button>
-                    )}
-
-                    {order.paymentStatus === 'PAID' && hasPermission('orders.prepare') && (order.orderStatus === 'ACCEPTED' || (order.orderStatus === 'PLACED' && order.paymentMethod === 'CASH')) && (
+                    {order.paymentStatus === 'PAID' && hasPermission('orders.prepare') && (order.orderStatus === 'ACCEPTED' || order.orderStatus === 'PLACED') && (
                       <button
                         onClick={() => handleStatusChange(order.id, 'PREPARING')}
                         className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
