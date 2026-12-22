@@ -1,4 +1,4 @@
-import { clearTickets, matchingTickets, rememberTicket, todaysTickets, untilMidnight } from '../../services/todayOrders';
+import { clearTickets, rememberTicket, todaysTickets, untilMidnight } from '../../services/todayOrders';
 import { useOrderRefresh } from '../../services/useOrderRefresh';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
@@ -10,7 +10,6 @@ import { store } from '../../services/store';
 import { Order, OrderStatus } from '../../types';
 import { ThermalReceiptModal } from '../../components/printer/ThermalReceiptModal';
 import { 
-  Search, 
   Clock, 
   CheckCircle2, 
   ChefHat, 
@@ -36,10 +35,9 @@ export const TrackOrderPage: React.FC = () => {
   const kn = language === 'kn';
   const sequence = React.useRef(0);
   const [tickets, setTickets] = useState(todaysTickets);
-  const [filtered, setFiltered] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    const refresh = () => { setTickets(todaysTickets()); setFiltered(false); };
+    const refresh = () => { setTickets(todaysTickets()); };
     let timer: number;
     const rollover = () => {
       refresh();
@@ -53,51 +51,37 @@ export const TrackOrderPage: React.FC = () => {
     return () => { clearTimeout(timer); window.removeEventListener('storage', sync); };
   }, []);
 
-  const [inputToken, setInputToken] = useState('');
   const [order, setOrder] = useState<Order | null>(null);
-  const [searchError, setSearchError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
-  const lookupOrder = async (lookupKey: string, direct = false) => {
+  const lookupOrder = async (lookupKey: string) => {
     if (!lookupKey.trim()) return;
     const clean = lookupKey.trim();
     const request = ++sequence.current;
     setOrder(null);
     setBusy(true);
-    setSearchError(null);
+    setLoadError(null);
     setShowPrintModal(false);
     try {
-      const phone = /^(?:\+?91)?\d{10}$/.test(clean.replace(/[\s()-]/g, ''));
-      const matches = direct ? [] : await matchingTickets(clean);
-      if (request !== sequence.current) return;
-      if (!direct && (phone || matches.length > 1)) {
-        setTickets(matches);
-        setFiltered(true);
-        if (!matches.length) setSearchError(kn ? 'ಈ ಸಾಧನದಲ್ಲಿ ಇಂದಿನ ಆರ್ಡರ್ ಇಲ್ಲ. ಟ್ರ್ಯಾಕಿಂಗ್ ಕೋಡ್ ಬಳಸಿ.' : 'No matching orders saved here today. Use the private tracking code from your confirmation.');
-        if (matches.length !== 1) return;
-      } else if (!direct) {
-        setTickets(todaysTickets());
-        setFiltered(false);
-      }
-      const key = matches[0]?.token || clean;
-      const found = direct || matches.length ? await store.getDatabaseOrderByTrackingToken(key) : await store.findDatabaseOrder(key);
+      const found = await store.getDatabaseOrderByTrackingToken(clean);
       if (request !== sequence.current) return;
       if (found) {
-        if (!direct && !matches.length && found.trackingToken === clean) {
-          await rememberTicket(found);
+        if (found.trackingToken === clean && !todaysTickets().some(t => t.token === clean)) {
+          rememberTicket(found);
           if (request !== sequence.current) return;
           setTickets(todaysTickets());
-          setFiltered(false);
+
         }
         setOrder(found);
-        setSearchError(null);
+        setLoadError(null);
         return;
       }
       setOrder(null);
-      setSearchError(language === 'kn' ? 'ಆರ್ಡರ್ ಅಥವಾ ಟೋಕನ್ ಕಂಡುಬಂದಿಲ್ಲ' : 'No order found with this Token or Reference.');
+      setLoadError(language === 'kn' ? 'ಆರ್ಡರ್ ಅಥವಾ ಟೋಕನ್ ಕಂಡುಬಂದಿಲ್ಲ' : 'This tracking link could not be found.');
     } catch (error) {
       if (request !== sequence.current) return;
       setOrder(null);
-      setSearchError(language === 'kn' ? 'ಆರ್ಡರ್ ಹುಡುಕಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ' : 'Could not load this order. Please retry.');
+      setLoadError(language === 'kn' ? 'ಆರ್ಡರ್ ಹುಡುಕಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ' : 'Could not load this order. Please retry.');
     } finally { if (request === sequence.current) setBusy(false); }
   };
 
@@ -141,50 +125,22 @@ export const TrackOrderPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Token Search Bar */}
+      {(busy || tickets.length > 0 || loadError || !order) && (
       <div className="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            lookupOrder(inputToken);
-          }}
-          className="flex gap-2"
-        >
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
-            <input
-              type="text"
-              value={inputToken}
-              onChange={(e) => setInputToken(e.target.value)}
-              placeholder={kn ? 'ಮೊಬೈಲ್, ಟೋಕನ್ ಅಥವಾ ಟ್ರ್ಯಾಕಿಂಗ್ ಕೋಡ್' : 'Mobile, token or tracking code'}
-              aria-label={kn ? 'ಆರ್ಡರ್ ಹುಡುಕಿ' : 'Mobile number, token or tracking code'}
-              className="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-200 text-stone-900 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-gold-500 transition"
-            />
-          </div>
-          <button
-            type="submit"
-            className="px-6 py-3 bg-temple-700 hover:bg-temple-800 text-white font-bold text-sm rounded-xl shadow-xs transition active:scale-95"
-          >
-            {kn ? 'ಹುಡುಕಿ' : 'Track'}
-          </button>
-        </form>
-        <p className="mt-3 text-xs text-stone-600">
-          {kn ? 'ಈ ಸಾಧನದಲ್ಲಿ ಇಂದಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಬಳಸಿ. ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಖಾಸಗಿ ಟ್ರ್ಯಾಕಿಂಗ್ ಕೋಡ್ ಬಳಸಿ.' : 'Use your mobile number for today’s orders on this device. On a different device, use your private tracking code.'}
-        </p>
+        {!busy && !loadError && !tickets.length && !order && (
+          <p className="text-center text-sm text-stone-600">{kn ? 'ಈ ಸಾಧನದಲ್ಲಿ ಇಂದಿನ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ. ನಿಮ್ಮ ದೃಢೀಕರಣದ ಲಿಂಕ್ ಬಳಸಿ.' : 'No orders saved on this device today. Open the tracking link from your order confirmation.'}</p>
+        )}
         {busy && <p role="status" className="mt-3 text-sm">{kn ? 'ಹುಡುಕಲಾಗುತ್ತಿದೆ…' : 'Checking order…'}</p>}
-        {(tickets.length > 0 || filtered) && (
-          <section className="mt-4 border-t pt-4">
+        {tickets.length > 0 && (
+          <section>
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold text-temple-900">{kn ? 'ಇಂದಿನ ಆರ್ಡರ್‌ಗಳು' : 'Today’s orders'} ({tickets.length})</h2>
-              {filtered && <button type="button" className="text-sm underline" onClick={() => {
-                setTickets(todaysTickets()); setFiltered(false); setInputToken(''); setSearchError(null);
-              }}>{kn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ' : 'Show all'}</button>}
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 max-h-60 overflow-y-auto">
               {tickets.map(ticket => (
                 <button type="button" key={ticket.token} aria-pressed={order?.trackingToken === ticket.token}
                   className="rounded-xl border px-3 py-3 text-left border-stone-200 hover:bg-amber-50 aria-pressed:bg-temple-800 aria-pressed:text-white"
-                  onClick={() => { void lookupOrder(ticket.token, true); }}>
+                  onClick={() => { void lookupOrder(ticket.token); }}>
                   <span className="flex items-center justify-between gap-2">
                     <strong>{ticket.number}</strong>
                     <span className="text-xs">{new Date(ticket.time).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}</span>
@@ -196,20 +152,22 @@ export const TrackOrderPage: React.FC = () => {
             {tickets.length > 0 && <button className="mt-3 text-xs underline text-stone-600" onClick={() => {
               if (!window.confirm(kn ? 'ಈ ಸಾಧನದಿಂದ ಇಂದಿನ ಎಲ್ಲಾ ಟ್ರ್ಯಾಕಿಂಗ್ ಲಿಂಕ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?' : 'Forget all saved tracking links on this device? Your restaurant orders will stay active.')) return;
               sequence.current++;
-              clearTickets(); setTickets([]); setFiltered(false); setInputToken(''); setOrder(null);
-              setSearchError(null); setBusy(false); setShowPrintModal(false);
+              clearTickets(); setTickets([]); setOrder(null);
+              setLoadError(null); setBusy(false); setShowPrintModal(false);
               navigate('/track', { replace: true });
             }}>{kn ? 'ಈ ಸಾಧನದಿಂದ ಲಿಂಕ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ' : 'Forget all links on this device'}</button>}
           </section>
         )}
 
-        {searchError && (
+        {loadError && (
           <div className="mt-3 text-red-600 text-xs flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5" />
-            <span>{searchError}</span>
+            <span>{loadError}</span>
           </div>
         )}
       </div>
+
+      )}
 
       {/* Order Status Display */}
       {order && (
