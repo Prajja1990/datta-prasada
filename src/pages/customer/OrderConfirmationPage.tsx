@@ -1,3 +1,4 @@
+import { rememberTicket } from '../../services/todayOrders';
 import { useOrderRefresh } from '../../services/useOrderRefresh';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
@@ -41,6 +42,7 @@ export const OrderConfirmationPage: React.FC = () => {
       try {
         const found = await store.getDatabaseOrderByTrackingToken(orderId);
         if (!active || !found) return;
+        void rememberTicket(found);
         setOrder(found);
         loaded = true;
         window.clearInterval(timer);

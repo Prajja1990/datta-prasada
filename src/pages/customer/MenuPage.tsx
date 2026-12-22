@@ -1,3 +1,5 @@
+import { MenuFrame } from '../../components/common/MenuFrame';
+import { menuThumbnail } from '../../services/menuThumbnail';
 import { catalogLabels, MenuCatalog } from '../../services/menuCatalog';
 import { OverallCustomerRating } from '../../components/common/OverallCustomerRating';
 import { OfferCards } from '../../components/common/OfferCards';
@@ -86,41 +88,8 @@ export const MenuPage: React.FC = () => {
   };
 
   return (
-    <>
-    {loading && (
-      <div role="status" className="max-w-7xl mx-auto min-h-screen px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <p className="font-semibold text-temple-900">{language === 'kn' ? 'ಮೆನು ಲೋಡ್ ಆಗುತ್ತಿದೆ…' : 'Loading menu…'}</p>
-        <div aria-hidden="true" className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[0, 1, 2, 3, 4, 5].map(key => (
-            <div key={key} className="h-44 rounded-2xl border border-stone-100 bg-white p-5 flex gap-4">
-              <div className="flex-1 space-y-4">
-                <div className="h-4 w-3/4 rounded bg-stone-100" />
-                <div className="h-3 rounded bg-stone-100" />
-                <div className="h-3 w-1/2 rounded bg-stone-100" />
-              </div>
-              <div className="h-24 w-28 rounded-xl bg-stone-100" />
-            </div>
-          ))}
-        </div>
-      </div>
-    )}
-    {/* Keep the rating request parallel while waiting for the offer row. */}
-    <div hidden={loading} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
-      {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
-      <OfferCards menuItems={menuItems} />
-      {/* Header & Search */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-gold-200/60 pb-6">
-        <div>
-          <h1 className="font-serif font-black text-3xl sm:text-4xl text-temple-900">
-            {t.menu.title}
-          </h1>
-          <p className="text-stone-500 text-sm mt-1">
-            {t.menu.subtitle}
-          </p>
-          <OverallCustomerRating language={language} />
-        </div>
-
-        {/* Search Input */}
+    <MenuFrame copy={t.menu} rating={<OverallCustomerRating language={language} />}
+      search={
         <div className="relative w-full md:w-80">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
           <input
@@ -131,8 +100,28 @@ export const MenuPage: React.FC = () => {
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gold-300 bg-white text-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 transition shadow-xs"
           />
         </div>
-      </div>
-
+      }
+    >
+      {loading && (
+        <div role="status" className="min-h-screen space-y-6">
+          <p className="font-semibold text-temple-900">{language === 'kn' ? 'ಮೆನು ಲೋಡ್ ಆಗುತ್ತಿದೆ…' : 'Loading menu…'}</p>
+          <div aria-hidden="true" className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[0, 1, 2, 3, 4, 5].map(key => (
+              <div key={key} className="h-44 rounded-2xl border border-stone-100 bg-white p-5 flex gap-4">
+                <div className="flex-1 space-y-4">
+                  <div className="h-4 w-3/4 rounded bg-stone-100" />
+                  <div className="h-3 rounded bg-stone-100" />
+                  <div className="h-3 w-1/2 rounded bg-stone-100" />
+                </div>
+                <div className="h-24 w-28 rounded-xl bg-stone-100" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
+      {!loading && <>
+      <OfferCards menuItems={menuItems} />
       <section aria-label="Available menu catalogs" className="space-y-2">
         <p className="text-xs text-stone-500">Catalogs update automatically using our service timings (India time).</p>
         <div className="flex gap-2 overflow-x-auto pb-2">
@@ -198,7 +187,7 @@ export const MenuPage: React.FC = () => {
                   <span className="mt-auto inline-flex items-center gap-1 text-xs text-stone-500"><Clock className="w-3 h-3" />{item.preparationTimeMinutes} {t.menu.prepTime}</span>
                 </div>
                 <div className="w-28 shrink-0 flex flex-col items-stretch gap-3">
-                  <img src={item.imageUrl || '/logo.webp'} alt={item.name} loading="lazy" className="h-24 w-28 rounded-xl object-cover bg-stone-50" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/logo.webp'; event.currentTarget.style.objectFit = 'contain'; }} />
+                  <img src={menuThumbnail(item.imageUrl)} alt={item.name} loading="lazy" className="h-24 w-28 rounded-xl object-cover bg-stone-50" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/logo.webp'; event.currentTarget.style.objectFit = 'contain'; }} />
                   {isAvailable ? qty > 0 ? (
                     <div className="flex items-center justify-between rounded-xl border border-gold-300 bg-amber-50 overflow-hidden">
                       <button aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.id, qty - 1)} className="min-h-11 w-9 flex items-center justify-center text-temple-900 hover:bg-gold-100"><Minus className="w-4 h-4" /></button>
@@ -242,7 +231,7 @@ export const MenuPage: React.FC = () => {
           </Link>
         </div>
       )}
-    </div>
-    </>
+      </>}
+    </MenuFrame>
   );
 };

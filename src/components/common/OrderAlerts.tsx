@@ -9,7 +9,7 @@ import { store } from '../../services/store';
 import { Order } from '../../types';
 
 function SoundControl() {
-  const enabled = useSyncExternalStore(subscribeAlertSound, isAlertSoundEnabled);
+  const enabled = useSyncExternalStore(subscribeAlertSound, isAlertSoundEnabled, () => false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const testSound = async () => {
@@ -38,7 +38,7 @@ export function RestaurantOrderAlerts() {
   const { pathname } = useLocation();
   const [received, setReceived] = useState<ReceivedOrder[]>([]);
   const [minimized, setMinimized] = useState(false);
-  const audioReady = useSyncExternalStore(subscribeAlertSound, isAlertSoundEnabled);
+  const audioReady = useSyncExternalStore(subscribeAlertSound, isAlertSoundEnabled, () => false);
   const soundedOrders = useRef(new Set<string>());
   const playing = useRef(false);
   const staffScreen = pathname.startsWith('/admin/') || pathname === '/staff/orders' || pathname === '/kitchen';
@@ -114,7 +114,7 @@ export function RestaurantOrderAlerts() {
 export function CustomerReadyAlert({ order }: { order: Order }) {
   const { language } = useLanguage();
   const [dismissed, setDismissed] = useState(false);
-  const enabled = useSyncExternalStore(subscribeAlertSound, isAlertSoundEnabled);
+  const enabled = useSyncExternalStore(subscribeAlertSound, isAlertSoundEnabled, () => false);
   const played = useRef(false);
   useEffect(() => {
     if (order.orderStatus === 'READY' && !dismissed && !played.current && enabled) {

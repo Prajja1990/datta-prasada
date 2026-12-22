@@ -9,13 +9,23 @@
     <meta property="og:image" content="/logo.png" />
     <meta name="description" content="Datta Prasada - Authentic Sakleshpur Taste in Balagere, Bangalore. Order Thatte Idli, Habbe Vade, Kaayi Idli, and Filter Coffee online with instant token generation." />
     <title>Datta Prasada | Authentic Sakleshpur Taste | Balagere, Bangalore</title>
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin>
     <!-- Google Fonts for Traditional Indian Aesthetics & Kannada Script -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   </head>
   <body class="bg-mandala-pattern">
     <div id="root"></div>
+    <template id="menu-en">__MENU_EN__</template>
+    <template id="menu-kn">__MENU_KN__</template>
+    <script>
+      if (/^\/menu\/?$/.test(location.pathname)) {
+        let locale = 'en';
+        try { if (localStorage.getItem('dp_language') === 'kn') locale = 'kn'; } catch {}
+        document.getElementById('root').append(document.getElementById('menu-' + locale).content);
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

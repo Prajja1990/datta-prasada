@@ -1,3 +1,4 @@
+import { clearTickets, matchingTickets, rememberTicket, todaysTickets, untilMidnight } from '../../services/todayOrders';
 import { useOrderRefresh } from '../../services/useOrderRefresh';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { CustomerReadyAlert } from '../../components/common/OrderAlerts';
@@ -33,17 +34,61 @@ export const TrackOrderPage: React.FC = () => {
   const { token } = useParams<{ token?: string }>();
   const { language, t } = useLanguage();
   const navigate = useNavigate();
+  const kn = language === 'kn';
+  const sequence = React.useRef(0);
+  const [tickets, setTickets] = useState(todaysTickets);
+  const [filtered, setFiltered] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const refresh = () => { setTickets(todaysTickets()); setFiltered(false); };
+    let timer: number;
+    const rollover = () => {
+      refresh();
+      timer = window.setTimeout(rollover, untilMidnight() + 100);
+    };
+    timer = window.setTimeout(rollover, untilMidnight() + 100);
+    const sync = (event: StorageEvent) => {
+      if (!event.key || event.key === 'dp.today.v1') refresh();
+    };
+    window.addEventListener('storage', sync);
+    return () => { clearTimeout(timer); window.removeEventListener('storage', sync); };
+  }, []);
 
-  const [inputToken, setInputToken] = useState(token || '');
+  const [inputToken, setInputToken] = useState('');
   const [order, setOrder] = useState<Order | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
-  const lookupOrder = async (lookupKey: string) => {
+  const lookupOrder = async (lookupKey: string, direct = false) => {
     if (!lookupKey.trim()) return;
     const clean = lookupKey.trim();
+    const request = ++sequence.current;
+    setOrder(null);
+    setBusy(true);
+    setSearchError(null);
+    setShowPrintModal(false);
     try {
-      const found = await store.findDatabaseOrder(clean);
+      const phone = /^(?:\+?91)?\d{10}$/.test(clean.replace(/[\s()-]/g, ''));
+      const matches = direct ? [] : await matchingTickets(clean);
+      if (request !== sequence.current) return;
+      if (!direct && (phone || matches.length > 1)) {
+        setTickets(matches);
+        setFiltered(true);
+        if (!matches.length) setSearchError(kn ? 'ಈ ಸಾಧನದಲ್ಲಿ ಇಂದಿನ ಆರ್ಡರ್ ಇಲ್ಲ. ಟ್ರ್ಯಾಕಿಂಗ್ ಕೋಡ್ ಬಳಸಿ.' : 'No matching orders saved here today. Use the private tracking code from your confirmation.');
+        if (matches.length !== 1) return;
+      } else if (!direct) {
+        setTickets(todaysTickets());
+        setFiltered(false);
+      }
+      const key = matches[0]?.token || clean;
+      const found = direct || matches.length ? await store.getDatabaseOrderByTrackingToken(key) : await store.findDatabaseOrder(key);
+      if (request !== sequence.current) return;
       if (found) {
+        if (!direct && !matches.length && found.trackingToken === clean) {
+          await rememberTicket(found);
+          if (request !== sequence.current) return;
+          setTickets(todaysTickets());
+          setFiltered(false);
+        }
         setOrder(found);
         setSearchError(null);
         return;
@@ -51,16 +96,15 @@ export const TrackOrderPage: React.FC = () => {
       setOrder(null);
       setSearchError(language === 'kn' ? 'ಆರ್ಡರ್ ಅಥವಾ ಟೋಕನ್ ಕಂಡುಬಂದಿಲ್ಲ' : 'No order found with this Token or Reference.');
     } catch (error) {
-      console.error('Order tracking lookup failed:', error);
+      if (request !== sequence.current) return;
       setOrder(null);
       setSearchError(language === 'kn' ? 'ಆರ್ಡರ್ ಹುಡುಕಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ' : 'Could not load this order. Please retry.');
-    }
+    } finally { if (request === sequence.current) setBusy(false); }
   };
 
   useEffect(() => {
-    if (token) {
-      void lookupOrder(token);
-    }
+    if (token) void lookupOrder(token);
+    return () => { sequence.current++; };
   }, [token]);
 
   useOrderRefresh(order, setOrder);
@@ -107,13 +151,14 @@ export const TrackOrderPage: React.FC = () => {
           }}
           className="flex gap-2"
         >
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
             <input
               type="text"
               value={inputToken}
               onChange={(e) => setInputToken(e.target.value)}
-              placeholder="Enter Token (e.g., DP-001) or Tracking ID"
+              placeholder={kn ? 'ಮೊಬೈಲ್, ಟೋಕನ್ ಅಥವಾ ಟ್ರ್ಯಾಕಿಂಗ್ ಕೋಡ್' : 'Mobile, token or tracking code'}
+              aria-label={kn ? 'ಆರ್ಡರ್ ಹುಡುಕಿ' : 'Mobile number, token or tracking code'}
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-200 text-stone-900 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-gold-500 transition"
             />
           </div>
@@ -121,9 +166,43 @@ export const TrackOrderPage: React.FC = () => {
             type="submit"
             className="px-6 py-3 bg-temple-700 hover:bg-temple-800 text-white font-bold text-sm rounded-xl shadow-xs transition active:scale-95"
           >
-            Track
+            {kn ? 'ಹುಡುಕಿ' : 'Track'}
           </button>
         </form>
+        <p className="mt-3 text-xs text-stone-600">
+          {kn ? 'ಈ ಸಾಧನದಲ್ಲಿ ಇಂದಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಬಳಸಿ. ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಖಾಸಗಿ ಟ್ರ್ಯಾಕಿಂಗ್ ಕೋಡ್ ಬಳಸಿ.' : 'Use your mobile number for today’s orders on this device. On a different device, use your private tracking code.'}
+        </p>
+        {busy && <p role="status" className="mt-3 text-sm">{kn ? 'ಹುಡುಕಲಾಗುತ್ತಿದೆ…' : 'Checking order…'}</p>}
+        {(tickets.length > 0 || filtered) && (
+          <section className="mt-4 border-t pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold text-temple-900">{kn ? 'ಇಂದಿನ ಆರ್ಡರ್‌ಗಳು' : 'Today’s orders'} ({tickets.length})</h2>
+              {filtered && <button type="button" className="text-sm underline" onClick={() => {
+                setTickets(todaysTickets()); setFiltered(false); setInputToken(''); setSearchError(null);
+              }}>{kn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ' : 'Show all'}</button>}
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 max-h-60 overflow-y-auto">
+              {tickets.map(ticket => (
+                <button type="button" key={ticket.token} aria-pressed={order?.trackingToken === ticket.token}
+                  className="rounded-xl border px-3 py-3 text-left border-stone-200 hover:bg-amber-50 aria-pressed:bg-temple-800 aria-pressed:text-white"
+                  onClick={() => { void lookupOrder(ticket.token, true); }}>
+                  <span className="flex items-center justify-between gap-2">
+                    <strong>{ticket.number}</strong>
+                    <span className="text-xs">{new Date(ticket.time).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}</span>
+                  </span>
+                  <span className="text-xs">•••• {ticket.last4} · {order?.trackingToken === ticket.token ? t.status[order.orderStatus] : kn ? 'ಸ್ಥಿತಿ ನೋಡಿ' : 'View status'}</span>
+                </button>
+              ))}
+            </div>
+            {tickets.length > 0 && <button className="mt-3 text-xs underline text-stone-600" onClick={() => {
+              if (!window.confirm(kn ? 'ಈ ಸಾಧನದಿಂದ ಇಂದಿನ ಎಲ್ಲಾ ಟ್ರ್ಯಾಕಿಂಗ್ ಲಿಂಕ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?' : 'Forget all saved tracking links on this device? Your restaurant orders will stay active.')) return;
+              sequence.current++;
+              clearTickets(); setTickets([]); setFiltered(false); setInputToken(''); setOrder(null);
+              setSearchError(null); setBusy(false); setShowPrintModal(false);
+              navigate('/track', { replace: true });
+            }}>{kn ? 'ಈ ಸಾಧನದಿಂದ ಲಿಂಕ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ' : 'Forget all links on this device'}</button>}
+          </section>
+        )}
 
         {searchError && (
           <div className="mt-3 text-red-600 text-xs flex items-center gap-1.5">

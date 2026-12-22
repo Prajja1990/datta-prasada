@@ -1,3 +1,4 @@
+import { menuCopy } from './menuCopy';
 import { OrderStatus, OrderType, PaymentMethod, PaymentStatus } from '../types';
 
 export const translations = {
@@ -38,8 +39,7 @@ export const translations = {
       phoneLabel: 'Helpline & WhatsApp',
     },
     menu: {
-      title: 'Our Sacred Menu',
-      subtitle: 'Prepared fresh daily with traditional recipes and pure ingredients',
+      ...menuCopy.en,
       searchPlaceholder: 'Search Thatte Idli, Habbe Vade, Filter Coffee...',
       allCategories: 'All Offerings',
       vegOnly: '100% Pure Veg',
@@ -174,8 +174,7 @@ export const translations = {
       phoneLabel: 'ಸಹಾಯವಾಣಿ & ವಾಟ್ಸಾಪ್',
     },
     menu: {
-      title: 'ನಮ್ಮ ರುಚಿಕರ ಮೆನು',
-      subtitle: 'ಶುದ್ಧ ಸಾಮಗ್ರಿಗಳಿಂದ ಪ್ರತಿದಿನ ತಾಜಾವಾಗಿ ಸಿದ್ಧಪಡಿಸಲಾಗುವ ಖಾದ್ಯಗಳು',
+      ...menuCopy.kn,
       searchPlaceholder: 'ತಟ್ಟೆ ಇಡ್ಲಿ, ಹಬ್ಬೆ ವಡೆ, ಫಿಲ್ಟರ್ ಕಾಫಿ ಹುಡುಕಿ...',
       allCategories: 'ಎಲ್ಲಾ ಖಾದ್ಯಗಳು',
       vegOnly: '೧೦೦% ಶುದ್ಧ ಸಸ್ಯಾಹಾರಿ',

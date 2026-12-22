@@ -13,10 +13,10 @@ import { AdminLayout } from './components/admin/AdminLayout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 // Customer Pages
-import { HomePage } from './pages/customer/HomePage';
+const HomePage = React.lazy(() => import('./pages/customer/HomePage').then(module => ({ default: module.HomePage })));
 import { MenuPage } from './pages/customer/MenuPage';
-import { CartPage } from './pages/customer/CartPage';
-import { TrackOrderPage } from './pages/customer/TrackOrderPage';
+const CartPage = React.lazy(() => import('./pages/customer/CartPage').then(module => ({ default: module.CartPage })));
+const TrackOrderPage = React.lazy(() => import('./pages/customer/TrackOrderPage').then(module => ({ default: module.TrackOrderPage })));
 
 import { useAuth } from './context/AuthContext';
 

@@ -6,7 +6,7 @@ const files = readdirSync('dist', { recursive: true }).map(f => 'dist/' + f.repl
 assert(files.length <= 20000);
 const photoMap = JSON.parse(readFileSync('src/services/menuPhotos.json', 'utf8'));
 const optimized = JSON.parse(readFileSync('src/services/menuWebp.json','utf8'));
-for (const path of new Set([...Object.values(photoMap), ...Object.values(optimized), '/menu-photos/54981681a3125f4902f723de.webp'])) {
+for (const path of new Set([...Object.values(photoMap), ...Object.values(optimized), ...Object.values(JSON.parse(readFileSync('src/services/menuThumbs.json','utf8'))), '/menu-photos/54981681a3125f4902f723de.webp'])) {
   const digest = createHash('sha256').update(readFileSync('dist' + path)).digest('hex');
   assert(path.startsWith('/menu-photos/' + digest.slice(0, 24) + '.'), 'Menu photo checksum mismatch');
 }
