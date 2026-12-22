@@ -1,3 +1,4 @@
+import { kitchenAction } from './kitchenAction';
 import { OrderTypeBadge } from '../../components/common/OrderTypeBadge';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { createOrderFeed } from '../../services/liveOrders';
@@ -6,24 +7,10 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { store } from '../../services/store';
-import { Order, OrderStatus } from '../../types';
+import { Order } from '../../types';
 import { ThermalReceiptModal } from '../../components/printer/ThermalReceiptModal';
 import { ChangePasswordModal } from '../../components/auth/ChangePasswordModal';
-import { 
-  ChefHat, 
-  Clock, 
-  Flame, 
-  CheckCircle2, 
-  Printer, 
-  BellRing, 
-  Play, 
-  AlertTriangle,
-  RefreshCw,
-  Maximize2,
-  ArrowLeft,
-  LogOut,
-  Key
-} from 'lucide-react';
+import { ChefHat, Clock, Flame, CheckCircle2, Printer, RefreshCw, ArrowLeft, LogOut, Key, ClipboardList, Banknote, ArrowRight } from 'lucide-react';
 
 export const KitchenDisplayPage: React.FC = () => {
   const { user, hasPermission, logout } = useAuth();
@@ -45,7 +32,10 @@ export const KitchenDisplayPage: React.FC = () => {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [activeKOTOrder, setActiveKOTOrder] = useState<Order | null>(null);
-  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [failure, setFailure] = useState('');
+  const [offline, setOffline] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const [readOrders] = useState(() => createOrderFeed(true));
@@ -53,8 +43,11 @@ export const KitchenDisplayPage: React.FC = () => {
     // Only display active kitchen orders (ACCEPTED, PREPARING, READY, and PLACED)
     try {
       const all = await readOrders();
+      setOffline(false);
+      setLoaded(true);
       setOrders(all.filter(o => ['PLACED', 'ACCEPTED', 'PREPARING', 'READY'].includes(o.orderStatus)));
     } catch (error) {
+      setOffline(true);
       console.error('Kitchen orders load failed:', error);
     }
   };
@@ -68,279 +61,105 @@ export const KitchenDisplayPage: React.FC = () => {
     return () => { unsub(); window.clearInterval(timer); };
   }, []);
 
-  const handleAdvanceStatus = async (orderId: string, nextStatus: OrderStatus) => {
-    const actorName = user?.fullName || 'Kitchen Chef';
-    const actorRole = user?.roles[0] || 'KITCHEN_STAFF';
-    const res = await store.updateDatabaseOrderStatus(orderId, nextStatus, actorName, actorRole);
-    if (!res.success && res.error) {
-      alert(res.error);
+
+  const advance = async (order: Order) => {
+    const { next } = kitchenAction(order, hasPermission);
+    if (!next || !user || busy.has(order.id) || offline) return;
+    if (next === 'PAID' && !window.confirm('Have you collected ₹' + order.totalAmount.toFixed(2) + ' in cash for ' + order.tokenNumber + '? Confirm to mark it paid.')) return;
+    setBusy(previous => new Set(previous).add(order.id));
+    setFailure('');
+    try {
+      if (next === 'PAID') {
+        const latest = await store.getDatabaseOrderById(order.id);
+        if (!latest || latest.totalAmount !== order.totalAmount || kitchenAction(latest, hasPermission).next !== next) {
+          throw new Error('Order changed. Check its latest payment status.');
+        }
+      }
+      const result = next === 'PAID'
+        ? await store.updateDatabasePaymentStatus(order.id, next, user.fullName, user.roles[0])
+        : await store.updateDatabaseOrderStatus(order.id, next, user.fullName, user.roles[0]);
+      if (!result.success) throw new Error(result.error || 'Unable to update this order.');
+    } catch (error) {
+      setFailure(order.tokenNumber + ' — ' + (error instanceof Error ? error.message : 'Check order status before retrying.'));
+    } finally {
+      await loadOrders();
+      setBusy(previous => { const ids = new Set(previous); ids.delete(order.id); return ids; });
     }
-    void loadOrders();
   };
 
-  const getElapsedMinutes = (createdAt: string) => {
-    const diffMs = Date.now() - new Date(createdAt).getTime();
-    return Math.floor(diffMs / (1000 * 60));
-  };
-
-  // Group columns
-  const newOrders = orders.filter(o => o.orderStatus === 'PLACED' || o.orderStatus === 'ACCEPTED');
-  const preparingOrders = orders.filter(o => o.orderStatus === 'PREPARING');
-  const readyOrders = orders.filter(o => o.orderStatus === 'READY');
+  const lanes = [
+    { title: 'Order queue', icon: ClipboardList, tone: 'text-amber-300 bg-amber-500/10 border-amber-500/25', empty: 'No orders waiting', tickets: orders.filter(o => ['PLACED','ACCEPTED'].includes(o.orderStatus)) },
+    { title: 'Cooking', icon: Flame, tone: 'text-sky-300 bg-sky-500/10 border-sky-500/25', empty: 'Nothing cooking yet', tickets: orders.filter(o => o.orderStatus === 'PREPARING') },
+    { title: 'Ready for pickup', icon: CheckCircle2, tone: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25', empty: 'No pickups waiting', tickets: orders.filter(o => o.orderStatus === 'READY') },
+  ];
 
   return (
-    <div className="min-h-screen bg-stone-900 text-stone-100 p-4 sm:p-6 space-y-6">
-      {/* Top KDS Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-stone-800 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shadow-sm">
-            <ChefHat className="w-7 h-7" />
-          </div>
+    <div className="min-h-screen bg-stone-950 text-stone-100 p-3 sm:p-6 space-y-4 pb-24">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-800 pb-4">
+        <div className="flex gap-3 items-center">
+          <div className="rounded-xl p-2.5 bg-amber-400 text-stone-950"><ChefHat size={24}/></div>
           <div>
-            <h1 className="font-serif font-black text-2xl sm:text-3xl text-amber-400 tracking-wide">
-              DATTA PRASADA — KITCHEN DISPLAY (KDS)
-            </h1>
-            <p className="text-stone-400 text-xs">
-              Live Cooking Queue • Balagere Outlet • Auto-Refreshing
-            </p>
+            <p className="text-xs font-bold text-amber-300 tracking-widest uppercase">Datta Prasada</p>
+            <h1 className="text-xl sm:text-2xl font-bold">Kitchen display</h1>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {returnPortal && <Link
-            to={returnPortal.to}
-            title={`Back to ${returnPortal.label}`}
-            aria-label={`Back to ${returnPortal.label}`}
-            className="flex items-center gap-2 rounded-lg border border-stone-700 bg-stone-800 hover:bg-stone-700 px-3 py-2 text-xs font-semibold uppercase text-stone-100"
-          ><ArrowLeft className="w-4 h-4" /><span>{returnPortal.label}</span></Link>}
-          <button type="button" disabled={loggingOut} onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-red-900 bg-red-950 text-red-200 text-sm font-semibold hover:bg-red-900 disabled:opacity-50"><LogOut className="w-4 h-4" />{loggingOut ? 'Signing out…' : 'Logout'}</button>
-          <div className="px-3 py-1.5 rounded-lg bg-stone-800 text-stone-300 text-xs font-mono">
-            Active Tickets: <span className="text-amber-400 font-bold">{orders.length}</span>
-          </div>
-
-          <button
-            onClick={() => setIsPasswordModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-gold-400 text-xs font-bold transition border border-stone-700"
-            title="Change Chef Account Password"
-          >
-            <Key className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Change Password</span>
-          </button>
-
-          <button
-            onClick={loadOrders}
-            className="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 transition"
-            title="Refresh"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
+        <div className="flex items-center gap-1.5 flex-wrap max-sm:w-full text-xs font-semibold [&>button]:min-h-11 [&>button]:rounded-xl [&>button]:px-3">
+          {returnPortal && <Link className="inline-flex items-center gap-1 rounded-xl bg-stone-800 px-3 min-h-11" to={returnPortal.to}><ArrowLeft size={15}/>{returnPortal.label}</Link>}
+          <button className="bg-stone-800" aria-label="Change password" title="Change password" onClick={() => setIsPasswordModalOpen(true)}><Key size={17}/></button>
+          <button className="bg-stone-800" aria-label="Refresh orders" title="Refresh orders" onClick={loadOrders}><RefreshCw size={17}/></button>
+          <button className="inline-flex items-center gap-1 text-red-200 bg-red-950 max-sm:ml-auto" disabled={loggingOut} onClick={handleLogout}><LogOut size={15}/>{loggingOut ? 'Signing out…' : 'Logout'}</button>
         </div>
+      </header>
+      <div className="flex items-center justify-between text-sm">
+        <strong>{loaded ? orders.length + ' active tickets' : 'Loading tickets…'}</strong>
+        <span className="text-xs text-stone-300">{offline ? 'Reconnecting…' : 'Auto-refresh · 5s'}</span>
       </div>
-
-      {logoutError && <p role="alert" className="rounded-xl bg-red-950 p-3 text-red-200">{logoutError}</p>}
-      {/* 3-Column Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-        {/* Column 1: New / Accepted */}
-        <div className="space-y-4">
-          <div className="bg-amber-950/60 border border-amber-700/60 p-3.5 rounded-2xl flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-amber-500 animate-ping" />
-              <h2 className="font-serif font-bold text-lg text-amber-300">
-                1. New / Pending ({newOrders.length})
-              </h2>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {newOrders.map((order) => {
-              const elapsed = getElapsedMinutes(order.createdAt);
-              const isUrgent = elapsed > 10;
-
-              return (
-                <div
-                  key={order.id}
-                  className={`bg-stone-800/90 rounded-2xl border ${
-                    isUrgent ? 'border-red-500/80 ring-2 ring-red-500/20' : 'border-amber-700/40'
-                  } p-5 space-y-4 shadow-lg`}
-                >
-                  <div className="flex flex-wrap gap-2 items-center justify-between border-b border-stone-700 pb-3">
-                    <span className="font-mono font-black text-3xl text-amber-400 tracking-tight">
-                      {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
-                    </span>
-                    <div className="text-right">
-                      <OrderTypeBadge order={order} />
-                      <span className={`text-[11px] font-mono mt-1 block ${isUrgent ? 'text-red-400 font-bold' : 'text-stone-400'}`}>
-                        {elapsed}m ago
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Items to Cook */}
-                  <div className="space-y-2 py-1 text-sm font-medium">
-                    {order.items.map((item, idx) => (
-                      <div key={idx} className="flex justify-between items-center text-white">
-                        <span className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center text-xs">
-                            {item.quantity}
-                          </span>
-                          <span className="font-semibold text-base">
-                            {language === 'kn' && item.nameKn ? item.nameKn : item.name}
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {order.notes && (
-                    <div className="p-2.5 rounded-lg bg-amber-950/40 border border-amber-600/40 text-amber-300 text-xs font-semibold">
-                      Note: {order.notes}
-                    </div>
-                  )}
-
-                  <div className="pt-2 flex items-center justify-between gap-2 border-t border-stone-700">
-                    <button
-                      onClick={() => setActiveKOTOrder(order)}
-                      className="p-2 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-300 transition"
-                      title="Print KOT"
-                    >
-                      <Printer className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => handleAdvanceStatus(order.id, 'PREPARING')}
-                      className="flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-black text-sm transition flex items-center justify-center gap-2 active:scale-95"
-                    >
-                      <Play className="w-4 h-4 fill-stone-950" />
-                      <span>Start Cooking</span>
-                    </button>
-                  </div>
+      {(logoutError || failure || offline) && <div role="alert" className="rounded-xl bg-red-950 p-3 text-red-200">{logoutError || failure || 'Orders may be out of date. Actions paused until refresh.'}</div>}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        {lanes.map(({ title, tickets, tone, icon: Icon, empty }) => (
+          <section key={title} className="min-w-0 space-y-3">
+            <h2 className={'flex items-center gap-2 p-3 border rounded-xl font-bold ' + tone}>
+              <Icon size={20}/>{title}<span className="ml-auto rounded-lg px-2 bg-black/25 tabular-nums">{tickets.length}</span>
+            </h2>
+            {loaded && !offline && !tickets.length && <p className="text-center text-sm text-stone-400 py-2">{empty}</p>}
+            {tickets.slice().reverse().map(order => {
+              const elapsed = Math.max(0, Math.floor((Date.now() - Date.parse(order.createdAt)) / 60000));
+              const { next, label } = kitchenAction(order, hasPermission);
+              const paid = order.paymentStatus === 'PAID';
+              const saving = busy.has(order.id);
+              return <article key={order.id} className="rounded-2xl bg-stone-900 border border-stone-700 p-4 space-y-3 [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-2xl font-bold font-mono">{order.tokenNumber}<TestOrderNotice token={order.tokenNumber}/></h3>
+                  <OrderTypeBadge order={order}/>
                 </div>
-              );
+                <div className="flex flex-wrap gap-2 text-xs text-stone-300">
+                  <span>{order.customerName}</span>
+                  <span className={'ml-auto inline-flex items-center gap-1 ' + (elapsed > 10 ? 'text-red-300' : '')}><Clock size={14}/>{elapsed}m ago</span>
+                </div>
+                <ul className="border-y border-stone-700 py-3 space-y-2">
+                  {order.items.map((item, i) => <li key={i} className="flex items-start gap-2 font-semibold">
+                    <span className="shrink-0 rounded-md px-2 bg-stone-800 text-amber-300">{item.quantity}×</span>
+                    <span>{language === 'kn' && item.nameKn || item.name}</span>
+                  </li>)}
+                </ul>
+                {order.notes && <p className="bg-amber-950 p-2 rounded-lg text-amber-200 text-sm">{order.notes}</p>}
+                <div className="flex flex-wrap gap-2 items-center text-xs font-bold">
+                  <span>{order.paymentMethod}</span>
+                  <span className={paid ? 'text-emerald-300' : 'text-amber-300'}>{order.paymentStatus}</span>
+                  {order.orderStatus === 'ACCEPTED' && paid && <span className="text-sky-300">ACCEPTED</span>}
+                  <strong className="ml-auto text-lg">₹{order.totalAmount.toFixed(2)}</strong>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button className="p-3 rounded-xl bg-stone-800" title="Print kitchen ticket" aria-label={'Print kitchen ticket ' + order.tokenNumber} onClick={() => setActiveKOTOrder(order)}><Printer size={20}/></button>
+                  {next ? <button disabled={saving || offline} onClick={() => advance(order)}
+                    className={'flex-1 flex justify-center items-center gap-2 rounded-xl font-bold text-sm min-h-12 text-stone-950 disabled:opacity-50 ' + (next === 'PAID' ? 'bg-amber-400' : next === 'ACCEPTED' ? 'bg-white' : next === 'PREPARING' ? 'bg-sky-300' : 'bg-emerald-400')}>
+                    {next === 'PAID' ? <Banknote size={19}/> : <ArrowRight size={18}/>}{saving ? 'Updating…' : label}
+                  </button> : <p className="flex-1 text-center text-sm text-stone-300">{label}</p>}
+                </div>
+              </article>;
             })}
-          </div>
-        </div>
-
-        {/* Column 2: In Preparation */}
-        <div className="space-y-4">
-          <div className="bg-blue-950/60 border border-blue-700/60 p-3.5 rounded-2xl flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-blue-400" />
-              <h2 className="font-serif font-bold text-lg text-blue-300">
-                2. Cooking / Steamer ({preparingOrders.length})
-              </h2>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {preparingOrders.map((order) => {
-              const elapsed = getElapsedMinutes(order.createdAt);
-
-              return (
-                <div
-                  key={order.id}
-                  className="bg-stone-800/90 rounded-2xl border border-blue-600/50 p-5 space-y-4 shadow-lg ring-1 ring-blue-500/20"
-                >
-                  <div className="flex flex-wrap gap-2 items-center justify-between border-b border-stone-700 pb-3">
-                    <span className="font-mono font-black text-3xl text-blue-400 tracking-tight">
-                      {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
-                    </span>
-                    <div className="text-right">
-                      <OrderTypeBadge order={order} />
-                      <span className="text-[11px] font-mono text-stone-400 mt-1 block">
-                        Elapsed: {elapsed}m
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Items */}
-                  <div className="space-y-2 py-1 text-sm font-medium">
-                    {order.items.map((item, idx) => (
-                      <div key={idx} className="flex justify-between items-center text-white">
-                        <span className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded bg-blue-500/20 text-blue-300 font-bold flex items-center justify-center text-xs">
-                            {item.quantity}
-                          </span>
-                          <span className="font-semibold text-base">
-                            {language === 'kn' && item.nameKn ? item.nameKn : item.name}
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {order.notes && (
-                    <div className="p-2.5 rounded-lg bg-blue-950/40 border border-blue-600/40 text-blue-300 text-xs font-semibold">
-                      Note: {order.notes}
-                    </div>
-                  )}
-
-                  <div className="pt-2 flex items-center justify-between gap-2 border-t border-stone-700">
-                    <button
-                      onClick={() => setActiveKOTOrder(order)}
-                      className="p-2 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-300 transition"
-                      title="Print KOT"
-                    >
-                      <Printer className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => handleAdvanceStatus(order.id, 'READY')}
-                      className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-stone-950 font-black text-sm transition flex items-center justify-center gap-2 active:scale-95"
-                    >
-                      <BellRing className="w-4 h-4" />
-                      <span>Dish Ready (Call Counter)</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Column 3: Ready for Counter Call */}
-        <div className="space-y-4">
-          <div className="bg-emerald-950/60 border border-emerald-700/60 p-3.5 rounded-2xl flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <h2 className="font-serif font-bold text-lg text-emerald-300">
-                3. At Counter Pickup ({readyOrders.length})
-              </h2>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {readyOrders.map((order) => (
-              <div
-                key={order.id}
-                className="bg-stone-800/90 rounded-2xl border border-emerald-500/40 p-5 space-y-4 shadow-lg opacity-90"
-              >
-                <div className="flex flex-wrap gap-2 items-center justify-between border-b border-stone-700 pb-3">
-                  <span className="font-mono font-black text-3xl text-emerald-400 tracking-tight">
-                    {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
-                  </span>
-                  <OrderTypeBadge order={order} />
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-900/60 text-emerald-300 uppercase">
-                    Ready
-                  </span>
-                </div>
-
-                <div className="text-xs text-stone-300 space-y-1">
-                  <div>Customer: <strong className="text-white">{order.customerName}</strong></div>
-                  <div>Items: {order.items.length} dishes</div>
-                </div>
-
-                <div className="pt-2 flex items-center justify-between gap-2 border-t border-stone-700">
-                  <button
-                    onClick={() => handleAdvanceStatus(order.id, 'COMPLETED')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-stone-700 hover:bg-stone-600 text-stone-200 font-bold text-xs transition"
-                  >
-                    Dispatched / Picked Up
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          </section>
+        ))}
       </div>
 
       {/* KOT Modal */}
