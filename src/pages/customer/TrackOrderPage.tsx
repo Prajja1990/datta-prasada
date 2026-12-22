@@ -120,10 +120,12 @@ export const TrackOrderPage: React.FC = () => {
     return unsub;
   }, [order]);
 
+  const steps = order?.paymentMethod === 'CASH' && order.orderStatus !== 'ACCEPTED'
+    ? ORDER_STEPS.filter(step => step.status !== 'ACCEPTED') : ORDER_STEPS;
   // Determine current active step index
   const getCurrentStepIndex = (status: OrderStatus) => {
     if (status === 'CANCELLED') return -1;
-    return ORDER_STEPS.findIndex(s => s.status === status);
+    return steps.findIndex(s => s.status === status);
   };
 
   const currentStepIdx = order ? getCurrentStepIndex(order.orderStatus) : -1;
@@ -274,14 +276,14 @@ export const TrackOrderPage: React.FC = () => {
                     <div
                       className="h-full bg-temple-600 transition-all duration-700"
                       style={{
-                        width: `${Math.max(0, (currentStepIdx / (ORDER_STEPS.length - 1)) * 100)}%`,
+                        width: `${Math.max(0, (currentStepIdx / (steps.length - 1)) * 100)}%`,
                       }}
                     />
                   </div>
 
                   {/* Steps */}
                   <div className="flex justify-between items-start relative z-10">
-                    {ORDER_STEPS.map((step, idx) => {
+                    {steps.map((step, idx) => {
                       const isPast = idx < currentStepIdx;
                       const isCurrent = idx === currentStepIdx;
 

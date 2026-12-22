@@ -102,7 +102,7 @@ export function RestaurantOrderAlerts() {
         <p className="text-sm">{received.slice(0, 3).map(order => order.token_number).join(', ')}{received.length > 3 ? ` +${received.length - 3}` : ''}</p>
         <p className="text-sm text-stone-600">{received.some(o => o.token_number.startsWith('TEST-'))
           ? 'Do not prepare TEST orders. Review other orders as usual.'
-          : language === 'kn' ? 'ದಯವಿಟ್ಟು ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸ್ವೀಕರಿಸಿ.' : 'Please review and accept the order.'}</p>
+          : language === 'kn' ? 'ಪಾವತಿ ಮತ್ತು ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ.' : 'Check payment and review the order.'}</p>
         <Link to={hasPermission('orders.view_all') ? '/admin/orders' : '/kitchen'} className="inline-block text-sm font-bold text-temple-800 underline">{language === 'kn' ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ' : 'View orders'}</Link>
       </div>
       <button type="button" aria-label="Dismiss new order alert" onClick={() => setReceived([])} className="p-2 rounded-lg hover:bg-stone-100"><X className="w-4 h-4" /></button>

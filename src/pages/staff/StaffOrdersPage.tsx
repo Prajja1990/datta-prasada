@@ -282,7 +282,7 @@ export const StaffOrdersPage: React.FC = () => {
 
                   {/* Status Advancer Buttons */}
                   <div className="flex items-center gap-1.5">
-                    {order.orderStatus === 'PLACED' && order.paymentStatus === 'PAID' && (
+                    {order.orderStatus === 'PLACED' && order.paymentMethod !== 'CASH' && order.paymentStatus === 'PAID' && hasPermission('orders.accept') && (
                       <button
                         onClick={() => handleStatusChange(order.id, 'ACCEPTED')}
                         className="px-3 py-1.5 bg-temple-700 hover:bg-temple-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
@@ -292,13 +292,13 @@ export const StaffOrdersPage: React.FC = () => {
                       </button>
                     )}
 
-                    {order.orderStatus === 'ACCEPTED' && (
+                    {order.paymentStatus === 'PAID' && hasPermission('orders.prepare') && (order.orderStatus === 'ACCEPTED' || (order.orderStatus === 'PLACED' && order.paymentMethod === 'CASH')) && (
                       <button
                         onClick={() => handleStatusChange(order.id, 'PREPARING')}
                         className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
                       >
                         <Play className="w-3.5 h-3.5" />
-                        <span>Cook</span>
+                        <span>Start cooking</span>
                       </button>
                     )}
 
