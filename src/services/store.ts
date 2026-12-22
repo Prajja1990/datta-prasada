@@ -1,3 +1,4 @@
+import { canCollectCash } from './cashCollection';
 import { isDatabaseMenuId } from '../lib/menuIdentity';
 import { 
   Category, 
@@ -790,6 +791,7 @@ class StoreService {
     if (index === -1) return false;
 
     const order = orders[index];
+    if (status === 'PAID' && !canCollectCash(order)) return false;
     const oldStatus = order.paymentStatus;
     order.paymentStatus = status;
     order.updatedAt = new Date().toISOString();

@@ -1,3 +1,4 @@
+import { canCollectCash } from '../../services/cashCollection';
 import { OrderTypeBadge } from '../../components/common/OrderTypeBadge';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { createOrderFeed } from '../../services/liveOrders';
@@ -77,9 +78,9 @@ export const StaffOrdersPage: React.FC = () => {
     void loadOrders();
   };
 
-  const handleMarkCashPaid = async (orderId: string) => {
-    if (!user) return;
-    const res = await store.updateDatabasePaymentStatus(orderId, 'PAID', user.fullName, user.roles[0]);
+  const handleMarkCashPaid = async (order: Order) => {
+    if (!user || !hasPermission('payments.verify') || !canCollectCash(order)) return;
+    const res = await store.updateDatabasePaymentStatus(order.id, 'PAID', user.fullName, user.roles[0]);
     if (!res.success && res.error) alert(res.error);
     void loadOrders();
   };
@@ -155,7 +156,7 @@ export const StaffOrdersPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredOrders.map((order) => {
-            const isCashPending = order.paymentMethod === 'CASH' && order.paymentStatus === 'PENDING';
+            const showCashButton = hasPermission('payments.verify') && canCollectCash(order);
 
             return (
               <div
@@ -232,7 +233,7 @@ export const StaffOrdersPage: React.FC = () => {
                             : 'bg-amber-100 text-amber-800'
                         }`}
                       >
-                        {order.paymentStatus}
+                        {order.orderStatus === 'CANCELLED' && order.paymentStatus === 'PENDING' ? 'No payment due' : order.paymentStatus}
                       </span>
                     </div>
 
@@ -242,9 +243,9 @@ export const StaffOrdersPage: React.FC = () => {
                   </div>
 
                   {/* Cash Settle CTA if pending */}
-                  {isCashPending && (
+                  {showCashButton && (
                     <button
-                      onClick={() => handleMarkCashPaid(order.id)}
+                      onClick={() => handleMarkCashPaid(order)}
                       className="w-full py-2 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs"
                     >
                       <Banknote className="w-4 h-4" />
