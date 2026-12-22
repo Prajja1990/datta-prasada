@@ -23,7 +23,7 @@ export function MenuFrame({ copy, rating, search, children }: {
   copy: { title: string; subtitle: string }; rating?: ReactNode; search?: ReactNode; children?: ReactNode;
 }) {
   const interactive = useInteractive();
-  return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
+  return <div className="min-h-svh max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-32">
     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-gold-200/60 pb-6">
       <div>
         <h1 className="font-serif font-black text-3xl sm:text-4xl text-temple-900">{copy.title}</h1>
