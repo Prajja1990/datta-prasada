@@ -121,6 +121,12 @@ export const MenuPage: React.FC = () => {
       )}
       {error && <p role="alert" className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</p>}
       {!loading && <>
+      {!error && (menuItems.length === 0 ? (
+        <div role="status" className="rounded-2xl border border-stone-200 bg-white p-6 text-center space-y-3">
+          <p className="font-semibold">{language === 'kn' ? 'ಈಗ ಯಾವುದೇ ಖಾದ್ಯ ಲಭ್ಯವಿಲ್ಲ' : 'No dishes available right now'}</p>
+          <a href="#service-hours" className="inline-block underline text-temple-700">{language === 'kn' ? 'ಸೇವಾ ಸಮಯ ನೋಡಿ' : 'View service timings'}</a>
+        </div>
+      ) : <>
       <OfferCards menuItems={menuItems} />
       <section aria-label="Available menu catalogs" className="space-y-2">
         <p className="text-xs text-stone-500">Catalogs update automatically using our service timings (India time).</p>
@@ -159,7 +165,7 @@ export const MenuPage: React.FC = () => {
       {/* Menu Grid */}
       {filteredItems.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-stone-200 p-8 space-y-3">
-          <p className="text-stone-500 text-base">{menuItems.length === 0 && !loading && !error ? 'No dishes are available for the current service time. Please check our service timings.' : t.menu.noItemsFound}</p>
+          <p className="text-stone-500 text-base">{t.menu.noItemsFound}</p>
           <button
             onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedCatalog('all'); }}
             className="text-gold-700 hover:underline text-sm font-bold"
@@ -203,6 +209,7 @@ export const MenuPage: React.FC = () => {
         </div>
       )}
 
+      </>)}
       {/* Floating Bottom Cart Bar for Mobile & Quick Checkout */}
       {itemCount > 0 && (
         <div className="fixed bottom-4 left-4 right-4 z-30 max-w-lg mx-auto">

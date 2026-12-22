@@ -325,7 +325,7 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div id="service-hours" className="space-y-2 scroll-mt-32">
             <h4 className="flex items-center gap-2 font-serif font-bold text-lg text-gold-400">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-400 text-temple-900"><Clock aria-hidden="true" size={21} strokeWidth={2.25} /></span>
               {language === 'kn' ? 'ಸೇವಾ ಸಮಯ' : 'Service Timings'}
