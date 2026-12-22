@@ -86,7 +86,7 @@ export const Header: React.FC = () => {
               />
             </div>
 
-            <div className="flex flex-col">
+            <div className="hidden [@media(min-width:400px)]:flex flex-col">
               <span className="font-serif font-black text-2xl tracking-tight text-temple-900 leading-none group-hover:text-gold-700 transition">
                 {profile?.restaurant_name}
               </span>

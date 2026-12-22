@@ -180,15 +180,14 @@ export const MenuPage: React.FC = () => {
             const isAvailable = item.available;
 
             return (
-              <article key={item.id} className="flex gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-gold-300 hover:shadow-md">
+              <article key={item.id} className="grid grid-cols-[minmax(0,1fr)_7rem] content-start gap-3 [overflow-wrap:anywhere] rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-gold-300 hover:shadow-md">
                 <div className="min-w-0 flex-1 flex flex-col items-start gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
                     <span className="inline-flex items-center gap-1 text-green-800"><span className="w-2 h-2 rounded-full bg-green-600" />VEG</span>
                     {item.featured && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t.menu.featured}</span>}
                     {item.catalogType && item.catalogType !== 'ALWAYS' && <span className="text-stone-500">{catalogLabels[item.catalogType]}</span>}
                   </div>
-                  <h3 className="text-base font-semibold leading-snug text-stone-900">{language === 'kn' ? item.nameKn : item.name}</h3>
-                  <p className="text-sm leading-relaxed text-stone-500 line-clamp-2">{language === 'kn' ? item.descriptionKn : item.description}</p>
+                  <h3 className="text-base font-semibold leading-snug text-stone-900">{language === 'kn' && item.nameKn || item.name}</h3>
                   <strong className="text-base text-temple-900">₹{item.price.toFixed(2)}</strong>
                   <span className="mt-auto inline-flex items-center gap-1 text-xs text-stone-500"><Clock className="w-3 h-3" />{item.preparationTimeMinutes} {t.menu.prepTime}</span>
                 </div>
@@ -203,6 +202,11 @@ export const MenuPage: React.FC = () => {
                   ) : <button onClick={() => addToCart(item)} className="min-h-11 flex items-center justify-center gap-1 rounded-xl border border-temple-700 bg-white px-2 text-xs font-bold text-temple-900 transition hover:bg-cream-100"><Plus className="w-4 h-4 shrink-0" />{t.menu.addToCart}</button>
                   : <span className="text-xs font-semibold text-red-600">{t.menu.outOfStock}</span>}
                 </div>
+                {(item.description || (language === 'kn' && item.descriptionKn)) && (
+                  <p className="col-span-full whitespace-pre-line text-sm leading-relaxed text-stone-600">
+                    {language === 'kn' && item.descriptionKn || item.description}
+                  </p>
+                )}
               </article>
             );
           })}
