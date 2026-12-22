@@ -1,3 +1,4 @@
+import { OrderTypeBadge } from '../../components/common/OrderTypeBadge';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { createOrderFeed } from '../../services/liveOrders';
 import { Link, useNavigate } from 'react-router-dom';
@@ -162,14 +163,12 @@ export const KitchenDisplayPage: React.FC = () => {
                     isUrgent ? 'border-red-500/80 ring-2 ring-red-500/20' : 'border-amber-700/40'
                   } p-5 space-y-4 shadow-lg`}
                 >
-                  <div className="flex items-center justify-between border-b border-stone-700 pb-3">
+                  <div className="flex flex-wrap gap-2 items-center justify-between border-b border-stone-700 pb-3">
                     <span className="font-mono font-black text-3xl text-amber-400 tracking-tight">
                       {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                     </span>
                     <div className="text-right">
-                      <span className="text-xs font-bold px-2 py-0.5 rounded bg-stone-700 text-stone-300 block">
-                        {order.orderType === 'DINE_IN' ? `Table ${order.tableNumber || 'Self'}` : 'Takeaway'}
-                      </span>
+                      <OrderTypeBadge order={order} />
                       <span className={`text-[11px] font-mono mt-1 block ${isUrgent ? 'text-red-400 font-bold' : 'text-stone-400'}`}>
                         {elapsed}m ago
                       </span>
@@ -241,14 +240,12 @@ export const KitchenDisplayPage: React.FC = () => {
                   key={order.id}
                   className="bg-stone-800/90 rounded-2xl border border-blue-600/50 p-5 space-y-4 shadow-lg ring-1 ring-blue-500/20"
                 >
-                  <div className="flex items-center justify-between border-b border-stone-700 pb-3">
+                  <div className="flex flex-wrap gap-2 items-center justify-between border-b border-stone-700 pb-3">
                     <span className="font-mono font-black text-3xl text-blue-400 tracking-tight">
                       {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                     </span>
                     <div className="text-right">
-                      <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-900/60 text-blue-200 block">
-                        {order.orderType === 'DINE_IN' ? `Table ${order.tableNumber || 'Self'}` : 'Takeaway'}
-                      </span>
+                      <OrderTypeBadge order={order} />
                       <span className="text-[11px] font-mono text-stone-400 mt-1 block">
                         Elapsed: {elapsed}m
                       </span>
@@ -317,10 +314,11 @@ export const KitchenDisplayPage: React.FC = () => {
                 key={order.id}
                 className="bg-stone-800/90 rounded-2xl border border-emerald-500/40 p-5 space-y-4 shadow-lg opacity-90"
               >
-                <div className="flex items-center justify-between border-b border-stone-700 pb-3">
+                <div className="flex flex-wrap gap-2 items-center justify-between border-b border-stone-700 pb-3">
                   <span className="font-mono font-black text-3xl text-emerald-400 tracking-tight">
                     {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                   </span>
+                  <OrderTypeBadge order={order} />
                   <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-900/60 text-emerald-300 uppercase">
                     Ready
                   </span>

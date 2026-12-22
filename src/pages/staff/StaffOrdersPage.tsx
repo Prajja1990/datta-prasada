@@ -1,3 +1,4 @@
+import { OrderTypeBadge } from '../../components/common/OrderTypeBadge';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { createOrderFeed } from '../../services/liveOrders';
 import React, { useState, useEffect } from 'react';
@@ -164,14 +165,12 @@ export const StaffOrdersPage: React.FC = () => {
                 className="bg-white rounded-2xl border border-stone-200 shadow-sm hover:shadow-traditional transition flex flex-col justify-between overflow-hidden"
               >
                 {/* Order Top Bar */}
-                <div className="p-4 bg-cream-50/70 border-b border-stone-100 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className={`p-4 border-b border-stone-100 flex items-center justify-between gap-2 flex-wrap ${order.orderType === 'TAKEAWAY' ? 'bg-violet-50' : 'bg-teal-50'}`}>
+                  <div className="flex flex-wrap min-w-0 items-center gap-2">
                     <span className="font-serif font-black text-2xl text-temple-900">
                       {order.tokenNumber}<TestOrderNotice token={order.tokenNumber} />
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-700">
-                      {order.orderType === 'DINE_IN' ? `Table ${order.tableNumber || 'Self'}` : 'Takeaway'}
-                    </span>
+                    <OrderTypeBadge order={order} />
                   </div>
 
                   <span
