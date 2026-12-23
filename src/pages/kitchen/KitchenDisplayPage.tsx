@@ -1,3 +1,4 @@
+import { kitchenLine } from './kitchenLine';
 import { kitchenAction } from './kitchenAction';
 import { OrderTypeBadge } from '../../components/common/OrderTypeBadge';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
@@ -136,11 +137,33 @@ export const KitchenDisplayPage: React.FC = () => {
                   <span>{order.customerName}</span>
                   <span className={'ml-auto inline-flex items-center gap-1 ' + (elapsed > 10 ? 'text-red-800' : '')}><Clock size={14}/>{elapsed}m ago</span>
                 </div>
-                <ul className="border-y border-stone-200 py-3 space-y-2">
-                  {order.items.map((item, i) => <li key={i} className="flex items-start gap-2 font-semibold">
-                    <span className="shrink-0 rounded-md px-2 bg-amber-50 text-amber-900">{item.quantity}×</span>
-                    <span>{language === 'kn' && item.nameKn || item.name}</span>
-                  </li>)}
+                <ul className="divide-y divide-stone-200 border-y border-stone-200">
+                  {order.items.map((item, i) => {
+                    const { title, dishes } = kitchenLine(item, language);
+                    return (
+                      <li key={item.id || i} className="py-3">
+                        <div className="flex items-start gap-2 font-bold leading-6">
+                          <span className="min-w-9 shrink-0 rounded-md bg-amber-100 px-1 text-center tabular-nums text-amber-900">{item.quantity}×</span>
+                          <span className="min-w-0">{title}</span>
+                        </div>
+                        {dishes.length > 0 && (
+                          <div className="mt-2 rounded-xl bg-stone-50 px-3">
+                            {item.quantity > 1 && <p className="pt-2 text-xs font-semibold text-stone-600">
+                              {language === 'kn' ? 'ಒಟ್ಟು ಪ್ರಮಾಣ' : 'Total quantities for this item'}
+                            </p>}
+                            <ul className="divide-y divide-stone-200">
+                              {dishes.map((dish, index) => (
+                                <li key={index} className="flex items-start gap-3 py-2 leading-6">
+                                  <span className="min-w-8 shrink-0 text-right font-bold tabular-nums text-teal-800">{dish.quantity}×</span>
+                                  <span className="min-w-0 font-medium text-stone-800">{dish.name}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
                 {order.notes && <p className="bg-amber-50 p-2 rounded-lg text-amber-800 text-sm">{order.notes}</p>}
                 <div className="flex flex-wrap gap-2 items-center text-xs font-bold">
