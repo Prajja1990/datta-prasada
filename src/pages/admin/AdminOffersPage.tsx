@@ -1,3 +1,5 @@
+import { PackagingFields } from '../../components/admin/PackagingFields';
+import { useAuth } from '../../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -16,6 +18,8 @@ export function AdminOffersPage() {
   const [nameKn, setNameKn] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [parent, setParent] = useState('');
+  const { hasPermission } = useAuth();
+  const [packing, setPacking] = useState({ packagingType: 'None', parcelCharge: 0 });
   const [price, setPrice] = useState('');
   const [image, setImage] = useState('');
   const [enabled, setEnabled] = useState(false);
@@ -30,6 +34,7 @@ export function AdminOffersPage() {
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
   const reset = () => {
     setId(''); setKind('COMBO'); setName(''); setNameKn(''); setCategoryId(''); setParent('');
+    setPacking({ packagingType: 'None', parcelCharge: 0 });
     setPrice(''); setImage(''); setEnabled(false); setParts([]);
   };
   const edit = async (offer: MenuItem) => {
@@ -39,7 +44,8 @@ export function AdminOffersPage() {
       if (error) throw error;
       setId(offer.id); setKind(offer.offerType!); setName(offer.name); setNameKn(offer.nameKn);
       setCategoryId(offer.categoryId); setParent(offer.parentItemId || '');
-      setPrice(String(offer.price)); setImage(offer.imageUrl); setEnabled(offer.available);
+      setPacking({ packagingType: offer.packagingType || 'None', parcelCharge: offer.parcelCharge || 0 });
+    setPrice(String(offer.price)); setImage(offer.imageUrl); setEnabled(offer.available);
       setParts(data || []);
     } catch (e: any) { setError(e.message); }
     finally { setBusy(false); }
@@ -57,7 +63,7 @@ export function AdminOffersPage() {
       if (!parts.length) throw new Error('Choose the dishes included in this offer.');
       const { error } = await supabase.rpc('save_menu_offer', { p_offer: {
         id: id || null, offer_type: kind, name, name_kn: nameKn, category_id: categoryId,
-        price: Number(price), image_url: image, available: enabled,
+        price: Number(price), parcel_charge: packing.parcelCharge, packaging_type: packing.packagingType, image_url: image, available: enabled,
         parent_item_id: kind === 'ADDON' ? parent : null, components: parts,
       }});
       if (error) throw error;
@@ -86,6 +92,7 @@ export function AdminOffersPage() {
           <label>Name<input required className={inputClass} value={name} onChange={e => setName(e.target.value)} /></label>
           <label>Kannada name<input className={inputClass} value={nameKn} onChange={e => setNameKn(e.target.value)} /></label>
           <label>Category<select required className={inputClass} value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Select category</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+              <PackagingFields value={packing} change={setPacking} disabled={!hasPermission('menu.manage_price')} />
           <label>Offer price (₹)<input required min="0" step="0.01" type="number" className={inputClass} value={price} onChange={e => setPrice(e.target.value)} /></label>
           <label>Image URL<input className={inputClass} value={image} onChange={e => setImage(e.target.value)} /></label>
           {kind === 'ADDON' && <label>Required parent dish or combo<select required className={inputClass} value={parent} onChange={e => setParent(e.target.value)}><option value="">Select parent</option>{menu.filter(item => item.offerType !== 'ADDON' && item.id !== id).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
@@ -113,7 +120,7 @@ export function AdminOffersPage() {
       {menu.filter(item => item.offerType).map(offer => <article key={offer.id} className="p-4 bg-white border rounded-xl flex flex-wrap gap-4 justify-between">
         <div className="flex gap-4 min-w-0 flex-1">
           <img src={offer.imageUrl || '/logo.png'} alt={offer.name} loading="lazy" className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border bg-stone-50" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; e.currentTarget.style.objectFit = 'contain'; }} />
-          <div className="min-w-0"><strong>{offer.name} — ₹{offer.price.toFixed(2)}</strong><p className="text-sm">{offer.offerType} · {offer.description}</p><span className="text-xs text-stone-500">{offer.available ? 'Enabled' : 'Disabled'}</span></div></div>
+          <div className="min-w-0"><strong>{offer.name} — ₹{offer.price.toFixed(2)}</strong> · Parcel ₹{offer.parcelCharge}<p className="text-sm">{offer.offerType} · {offer.description}</p><span className="text-xs text-stone-500">{offer.available ? 'Enabled' : 'Disabled'}</span></div></div>
         <div className="flex gap-3"><button disabled={busy} onClick={() => { setError(''); setNotice(''); setSearchParams({ edit: offer.id }); }}>Edit</button><button disabled={busy} onClick={async () => {
           setBusy(true); setError('');
           try { await setDatabaseItemAvailability(offer.id, !offer.available); await load(); }

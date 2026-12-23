@@ -9,7 +9,6 @@ function requireDatabase() {
 
 export interface OperationalSettings {
   restaurant_name: string;
-  parcel_charge: number;
   home_content: Record<string, string>;
   opening_hours: string;
   tagline: string;
@@ -162,6 +161,7 @@ async function readMenu(includeHidden: boolean): Promise<{ categories: Category[
       offerType: m.offer_type || undefined, parentItemId: m.parent_item_id || undefined,
       id: m.id, categoryId: m.category_id, name: m.name, nameKn: m.name_kn,
       description: m.description || '', descriptionKn: m.description_kn || '',
+      parcelCharge: Number(m.parcel_charge), packagingType: m.packaging_type,
       price: Number(m.price), imageUrl: m.image_url || (m.offer_type ? menuItems.find(d => d.id === components.find(c => c.offer_id === m.id)?.menu_item_id)?.image_url : '') || '', isVeg: m.is_veg,
       available: m.available, featured: m.featured, preparationTimeMinutes: m.preparation_time_minutes,
       createdAt: m.created_at, updatedAt: m.updated_at,
@@ -197,6 +197,7 @@ export async function saveMenuItemToDatabase(item: MenuItem, existing: boolean) 
   const row = {
     id: item.id, category_id: item.categoryId, name: item.name, name_kn: item.nameKn,
     description: item.description, description_kn: item.descriptionKn,
+    parcel_charge: item.parcelCharge, packaging_type: item.packagingType,
     price: item.price, image_url: item.imageUrl, is_veg: item.isVeg,
     available: item.available, featured: item.featured, display_order: item.displayOrder ?? 0,
     catalog_type: item.catalogType || 'ALWAYS', catalog_sessions: item.catalogSessions || ['morning', 'evening'],

@@ -87,6 +87,8 @@ export interface MenuItem {
   festivalStart?: string;
   festivalEnd?: string;
   offerType?: 'COMBO' | 'ADDON';
+  parcelCharge?: number;
+  packagingType?: string;
   offerRegularPrice?: number;
   parentItemId?: string;
   id: string;

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { PackagingFields } from '../../components/admin/PackagingFields';
 import { MenuCatalogFields, defaultCatalog, catalogLabels } from '../../components/admin/MenuCatalogFields';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -39,6 +41,7 @@ export const AdminMenuPage: React.FC = () => {
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [descriptionKn, setDescriptionKn] = useState('');
+  const [packing, setPacking] = useState({ packagingType: 'None', parcelCharge: 0 });
   const [price, setPrice] = useState<number>(40);
   const [imageUrl, setImageUrl] = useState('');
   const [displayOrder, setDisplayOrder] = useState(0);
@@ -70,6 +73,7 @@ export const AdminMenuPage: React.FC = () => {
     setCategoryId(categories[0]?.id || '');
     setDescription('');
     setDescriptionKn('');
+    setPacking({ packagingType: 'None', parcelCharge: 0 });
     setPrice(40);
     setImageUrl('https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&auto=format&fit=crop&q=80');
     setPrepTime(10);
@@ -87,6 +91,7 @@ export const AdminMenuPage: React.FC = () => {
     setCategoryId(item.categoryId);
     setDescription(item.description);
     setDescriptionKn(item.descriptionKn);
+    setPacking({ packagingType: item.packagingType || 'None', parcelCharge: item.parcelCharge || 0 });
     setPrice(item.price);
     setImageUrl(item.imageUrl);
     setPrepTime(item.preparationTimeMinutes);
@@ -116,7 +121,7 @@ export const AdminMenuPage: React.FC = () => {
       nameKn: nameKn.trim(),
       description: description.trim(),
       descriptionKn: descriptionKn.trim(),
-      price: Number(price),
+      price: Number(price), ...packing,
       imageUrl: imageUrl.trim() || 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&auto=format&fit=crop&q=80',
       isVeg: true,
       available,
@@ -158,7 +163,7 @@ export const AdminMenuPage: React.FC = () => {
             Menu & Price Management
           </h1>
           <p className="text-stone-500 text-xs sm:text-sm mt-0.5">
-            Configure Tumkur dishes, bilingual Kannada descriptions, prices, and live availability
+            Edit a dish to set its price and takeaway charge. {hasPermission('menu.update') && <Link className="underline text-temple-800" to="/admin/offers">Edit combo and add-on charges</Link>}
           </p>
         </div>
 
@@ -231,6 +236,7 @@ export const AdminMenuPage: React.FC = () => {
                     {/* Price */}
                     <td className="p-4 font-mono font-bold text-temple-800 text-sm">
                       ₹{item.price}
+                      <div className="text-xs font-normal text-stone-600">Parcel ₹{item.parcelCharge}</div>
                     </td>
 
                     {/* Availability Toggle */}
@@ -354,6 +360,7 @@ export const AdminMenuPage: React.FC = () => {
                 </select>
               </div>
 
+              <PackagingFields value={packing} change={setPacking} disabled={!hasPermission('menu.manage_price')} />
               {/* Price Field (RBAC Protected: menu.manage_price) */}
               <div className="grid grid-cols-2 gap-3">
                 <div>

@@ -1,5 +1,6 @@
 import { prepareOrderAlertSound, playAlertSound } from '../../services/alertSound';
-import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
+import { supabase } from '../../lib/supabase';
+import { packingLines } from '../../services/packingLines';
 import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
@@ -30,8 +31,28 @@ export const CheckoutPage: React.FC = () => {
   const [customerName, setCustomerName] = useState('');
   const [customerMobile, setCustomerMobile] = useState('');
   const [orderType, setOrderType] = useState<OrderType>('DINE_IN');
-  const { profile: restaurantProfile, error: settingsError } = usePublicRestaurantProfile();
-  const parcelCharge = orderType === 'TAKEAWAY' ? Number(restaurantProfile?.parcel_charge || 0) : 0;
+  const [quote, setQuote] = useState<{ cart: typeof items; lines: ReturnType<typeof packingLines> } | null>(null);
+  const [packingError, setPackingError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  React.useEffect(() => {
+    let active = true;
+    setQuote(null);
+    setPackingError(false);
+    if (orderType !== 'TAKEAWAY' || !items.length) return;
+    const load = async () => {
+      try {
+        const { data, error } = await supabase.from('menu_items')
+          .select('id,parcel_charge,packaging_type').in('id', items.map(i => i.menuItem.id));
+        if (error || !data) throw error;
+        if (active) setQuote({ cart: items, lines: packingLines(items, data) });
+      } catch { if (active) setPackingError(true); }
+    };
+    void load();
+    return () => { active = false; };
+  }, [items, orderType, retry]);
+  const waitingForPacking = orderType === 'TAKEAWAY' && quote?.cart !== items;
+  const lines = orderType === 'TAKEAWAY' && quote?.cart === items ? quote.lines : [];
+  const parcelCharge = lines.reduce((sum, line) => sum + line.amount, 0) / 100;
   const totalAmount = Math.round((foodTotal + parcelCharge) * 100) / 100;
   const [tableNumber, setTableNumber] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
@@ -80,7 +101,7 @@ export const CheckoutPage: React.FC = () => {
 
   const handlePlaceOrder = async () => {
     if (!validateForm()) return;
-    if (orderType === 'TAKEAWAY' && !restaurantProfile) {
+    if (waitingForPacking) {
       setErrorMessage('Unable to load parcel charges. Please wait and try again.');
       return;
     }
@@ -121,7 +142,7 @@ export const CheckoutPage: React.FC = () => {
         paymentMethod,
         paymentStatus: 'PENDING',
         notes: orderNotes,
-        items: orderItems,
+        items: orderItems, parcelCharge,
       });
 
       // Sound only follows a successfully saved order, never a failed submission.
@@ -132,6 +153,7 @@ export const CheckoutPage: React.FC = () => {
       navigate(`/order/${createdOrder.trackingToken}`);
     } catch (err: any) {
       setIsSubmitting(false);
+      if (orderType === 'TAKEAWAY') setRetry(r => r + 1);
       setErrorMessage(err.message || 'Failed to place order. Please try again.');
     }
   };
@@ -377,11 +399,20 @@ export const CheckoutPage: React.FC = () => {
               <span>GST (5%):</span>
               <span className="font-mono">₹{taxAmount.toFixed(2)}</span>
             </div>
-            {orderType === 'TAKEAWAY' && <div className="flex justify-between text-stone-600"><span>Parcel charge:</span><span className="font-mono">{restaurantProfile ? `₹${parcelCharge.toFixed(2)}` : 'Loading…'}</span></div>}
-            {orderType === 'TAKEAWAY' && settingsError && <p role="alert" className="text-red-700">{settingsError}</p>}
+            {orderType === 'TAKEAWAY' && <div className="space-y-2 rounded-xl bg-stone-50 p-3">
+              <div className="flex justify-between font-semibold">
+                <span>Parcel charges</span>
+                <span>{waitingForPacking ? (packingError ? 'Unavailable' : 'Loading…') : '₹' + parcelCharge.toFixed(2)}</span>
+              </div>
+              {lines.map(line => <div key={line.id} className="flex justify-between gap-3 text-stone-600">
+                <span>{line.name} · {line.quantity} × ₹{(line.unit / 100).toFixed(2)} ({line.type})</span>
+                <span>₹{(line.amount / 100).toFixed(2)}</span>
+              </div>)}
+              {packingError && <button type="button" className="underline text-red-800" onClick={() => setRetry(r => r + 1)}>Retry loading parcel charges</button>}
+            </div>}
             <div className="flex justify-between font-serif font-black text-lg text-temple-900 pt-2 border-t border-dashed border-stone-200">
               <span>Total Payable:</span>
-              <span className="text-gold-700">₹{totalAmount.toFixed(2)}</span>
+              <span className="text-gold-700">{waitingForPacking ? '—' : '₹' + totalAmount.toFixed(2)}</span>
             </div>
           </div>
 
@@ -394,7 +425,7 @@ export const CheckoutPage: React.FC = () => {
 
           <button
             onClick={handlePlaceOrder}
-            disabled={isSubmitting || (orderType === 'TAKEAWAY' && !restaurantProfile)}
+            disabled={isSubmitting || waitingForPacking}
             className="w-full py-4 rounded-xl bg-gradient-to-r from-temple-700 to-temple-800 hover:from-temple-800 hover:to-temple-900 disabled:opacity-50 text-white font-serif font-bold text-lg shadow-traditional hover:shadow-gold transition flex items-center justify-center gap-2 active:scale-95"
           >
             {isSubmitting ? (
@@ -404,7 +435,7 @@ export const CheckoutPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <span>{sessionStorage.getItem(pendingKey) ? 'Retry verification' : paymentMethod === 'UPI' ? 'Pay ₹' + totalAmount.toFixed(2) : t.checkout.placeOrder}</span>
+                <span>{waitingForPacking ? 'Checking charges…' : sessionStorage.getItem(pendingKey) ? 'Retry verification' : paymentMethod === 'UPI' ? 'Pay ₹' + totalAmount.toFixed(2) : t.checkout.placeOrder}</span>
                 <ArrowRight className="w-5 h-5 text-gold-400" />
               </>
             )}

@@ -512,6 +512,7 @@ class StoreService {
     tableNumber?: string;
     paymentMethod: PaymentMethod;
     paymentStatus?: PaymentStatus;
+    parcelCharge?: number;
     notes?: string;
     items: OrderItem[];
   }): Promise<Order> {
@@ -521,7 +522,8 @@ class StoreService {
 
     const subtotal = params.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
     const taxAmount = Math.round(subtotal * 0.05 * 100) / 100; // 5% GST
-    const totalAmount = subtotal + taxAmount;
+    const parcelCharge = params.orderType === 'TAKEAWAY' ? params.parcelCharge ?? 0 : 0;
+    const totalAmount = subtotal + taxAmount + parcelCharge;
 
     // Calculate max prep time
     const menuItems = this.getMenuItems();
@@ -544,6 +546,7 @@ class StoreService {
       tableNumber: params.tableNumber?.trim() || undefined,
       subtotal,
       taxAmount,
+      parcelCharge,
       totalAmount,
       paymentMethod: params.paymentMethod,
       paymentStatus: params.paymentStatus || (params.paymentMethod === 'UPI' ? 'PAID' : 'PENDING'),
@@ -583,6 +586,7 @@ class StoreService {
     tableNumber?: string;
     paymentMethod: PaymentMethod;
     paymentStatus?: PaymentStatus;
+    parcelCharge?: number;
     notes?: string;
     items: OrderItem[];
   }): Promise<Order> {
@@ -610,7 +614,7 @@ class StoreService {
       p_table_number: params.tableNumber?.trim() || null,
       p_subtotal: subtotal,
       p_tax_amount: taxAmount,
-      p_total_amount: subtotal + taxAmount,
+      p_total_amount: Number((subtotal + taxAmount + (params.orderType === 'TAKEAWAY' ? params.parcelCharge ?? 0 : 0)).toFixed(2)),
       p_payment_method: params.paymentMethod,
       p_payment_status: params.paymentStatus || (params.paymentMethod === 'UPI' ? 'PAID' : 'PENDING'),
       p_notes: params.notes?.trim() || null,

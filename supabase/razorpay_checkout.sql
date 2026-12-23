@@ -23,7 +23,7 @@ begin
     left join public.menu_items m on m.id=x.menu_item_id and m.available
     having count(m.id)=count(*) and count(x.quantity)=count(*) and bool_and(x.quantity between 1 and 100);
   if subtotal is null then raise exception 'Invalid basket'; end if;
-  if cart->>'type'='TAKEAWAY' then select parcel_charge into strict parcel from public.restaurant_settings where id=1; end if;
+  if cart->>'type'='TAKEAWAY' then select sum(m.parcel_charge*x.quantity) into parcel from jsonb_to_recordset(cart->'items') x(menu_item_id uuid,quantity int) join public.menu_items m on m.id=x.menu_item_id; end if;
   return ((subtotal+round(subtotal*0.05,2)+parcel)*100)::bigint;
 end $$;
 
