@@ -1,3 +1,4 @@
+import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
 import { prepareOrderAlertSound, playAlertSound } from '../../services/alertSound';
 import { supabase } from '../../lib/supabase';
 import { packingLines } from '../../services/packingLines';
@@ -55,8 +56,12 @@ export const CheckoutPage: React.FC = () => {
   const parcelCharge = lines.reduce((sum, line) => sum + line.amount, 0) / 100;
   const totalAmount = Math.round((foodTotal + parcelCharge) * 100) / 100;
   const [tableNumber, setTableNumber] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
+  const [selectedMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
   
+  const { profile } = usePublicRestaurantProfile();
+  const onlineEnabled = profile?.home_content.online_payments === 'true' && !!keyId;
+  const paymentMethod = onlineEnabled ? selectedMethod : 'CASH';
+
   // Submission & Validation State
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -318,6 +323,7 @@ export const CheckoutPage: React.FC = () => {
             </h2>
 
             <div className="space-y-3">
+              {onlineEnabled && (
               <label
                 className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition ${
                   paymentMethod === 'UPI'
@@ -344,6 +350,7 @@ export const CheckoutPage: React.FC = () => {
                   <p className="text-xs text-stone-500 mt-0.5">{keyId?.startsWith('rzp_test_') ? 'Select UPI in Razorpay and use success@razorpay if prompted for a test ID, or choose Cards.' : keyId ? 'Pay securely with UPI through Razorpay.' : 'Please pay at the counter.'}</p>
                 </div>
               </label>
+              )}
 
               <label
                 className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition ${

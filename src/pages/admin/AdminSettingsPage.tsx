@@ -218,6 +218,11 @@ export const AdminSettingsPage: React.FC = () => {
           <h3 className="font-serif font-bold text-base text-stone-900 border-b border-stone-100 pb-2">
             Tax & UPI Gateway Configuration
           </h3>
+          <label className="flex gap-3 items-center rounded-xl border border-stone-200 p-3 text-sm font-semibold">
+            <input type="checkbox" checked={homeContent.online_payments === 'true'}
+              onChange={e => setHomeContent(previous => ({ ...previous, online_payments: String(e.target.checked) }))} />
+            Enable online payments (Razorpay UPI and cards)
+          </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
