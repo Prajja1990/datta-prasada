@@ -1,3 +1,4 @@
+import { GstRows } from '../common/GstRows';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
 import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
 import React, { useRef } from 'react';
@@ -144,10 +145,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
                   <span>Subtotal:</span>
                   <span>₹{order.subtotal.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-[10px] text-stone-600">
-                  <span>GST:</span>
-                  <span>₹{order.taxAmount.toFixed(2)}</span>
-                </div>
+                <GstRows taxAmount={order.taxAmount} thermal />
                 {order.orderType === 'TAKEAWAY' && <div className="flex justify-between"><span>Parcel charge:</span><span>₹{(order.parcelCharge || 0).toFixed(2)}</span></div>}
                 <div className="flex justify-between font-bold text-xs pt-1 border-t border-stone-300">
                   <span>GRAND TOTAL:</span>

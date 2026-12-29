@@ -1,3 +1,4 @@
+import { GstRows } from '../../components/common/GstRows';
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
@@ -176,10 +177,7 @@ export const CartPage: React.FC = () => {
               <span className="font-mono font-medium">₹{subtotal.toFixed(2)}</span>
             </div>
 
-            <div className="flex items-center justify-between text-stone-600">
-              <span className="text-xs">{t.cart.gstLabel}</span>
-              <span className="font-mono font-medium">₹{taxAmount.toFixed(2)}</span>
-            </div>
+            <GstRows taxAmount={taxAmount} />
 
             <div className="border-t border-dashed border-stone-300 pt-3 flex items-center justify-between font-serif font-black text-xl text-temple-900">
               <span>{t.cart.grandTotal}</span>

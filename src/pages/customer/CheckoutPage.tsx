@@ -1,3 +1,4 @@
+import { GstRows } from '../../components/common/GstRows';
 import { usePublicRestaurantProfile } from '../../services/publicRestaurantProfile';
 import { prepareOrderAlertSound, playAlertSound } from '../../services/alertSound';
 import { supabase } from '../../lib/supabase';
@@ -402,10 +403,7 @@ export const CheckoutPage: React.FC = () => {
               <span>Subtotal:</span>
               <span className="font-mono">₹{subtotal.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between text-stone-600">
-              <span>GST (5%):</span>
-              <span className="font-mono">₹{taxAmount.toFixed(2)}</span>
-            </div>
+            <GstRows taxAmount={taxAmount} />
             {orderType === 'TAKEAWAY' && <div className="space-y-2 rounded-xl bg-stone-50 p-3">
               <div className="flex justify-between font-semibold">
                 <span>Parcel charges</span>

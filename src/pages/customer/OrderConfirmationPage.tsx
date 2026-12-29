@@ -1,3 +1,4 @@
+import { GstRows } from '../../components/common/GstRows';
 import { rememberTicket } from '../../services/todayOrders';
 import { useOrderRefresh } from '../../services/useOrderRefresh';
 import { TestOrderNotice } from '../../components/common/TestOrderNotice';
@@ -166,10 +167,7 @@ export const OrderConfirmationPage: React.FC = () => {
             <span>Subtotal:</span>
             <span className="font-mono">₹{order.subtotal.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-stone-600">
-            <span>GST (5%):</span>
-            <span className="font-mono">₹{order.taxAmount.toFixed(2)}</span>
-          </div>
+          <GstRows taxAmount={order.taxAmount} />
           {order.orderType === 'TAKEAWAY' && <div className="flex justify-between text-xs"><span>Parcel charge:</span><span>₹{(order.parcelCharge || 0).toFixed(2)}</span></div>}
           <div className="flex justify-between font-serif font-black text-lg text-temple-900 pt-2 border-t border-stone-100">
             <span>Total Amount:</span>
